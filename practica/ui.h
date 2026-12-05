@@ -6,7 +6,7 @@
 //  la lista completa a la vista.
 //
 //  Reglas: ui.cpp NO toca pines ni registros ni calcula el PID.
-//          Solo usa lcd.h, teclado.h y control.h.
+//          Solo usa lcd.h, teclado.h y las variables compartidas de config.h.
 // =============================================================================
 #ifndef UI_H
 #define UI_H
@@ -21,8 +21,7 @@
 enum Pantalla {
   P_PRINCIPAL,      // objetivo, real, Kp/Ki/Kd, marcha/parado, teclado/pot
   P_MENU,           // lista de comandos
-  P_EDITAR,         // editar un valor numérico
-  P_MENSAJE         // aviso temporal ("Motor arrancado", "Reset hecho"...)
+  P_OPCION          // dentro de una opción del menú (una pantalla por opción)
 };
 
 // Opciones del menú (comandos del enunciado)
@@ -35,15 +34,6 @@ enum OpcionMenu {
   OP_POTENCIOMETRO, // alterna teclado / potenciómetro
   OP_RESET,
   OP_NUM_OPCIONES   // número de opciones (no es una opción)
-};
-
-// Valor que se está editando en P_EDITAR
-enum Parametro {
-  PARAM_VELOCIDAD,
-  PARAM_ACELERACION,
-  PARAM_KP,
-  PARAM_KI,
-  PARAM_KD
 };
 
 // -----------------------------------------------------------------------------
@@ -63,17 +53,24 @@ void uiIrA(Pantalla nueva);     // cambia de pantalla y fuerza repintado
 // -----------------------------------------------------------------------------
 void uiTeclasPrincipal(int tecla);  // OK -> menú
 void uiTeclasMenu(int tecla);       // arriba/abajo mueven, OK ejecuta, izq vuelve
-void uiTeclasEditar(int tecla);     // arriba/abajo cambian, der cambia paso,
-                                    // OK guarda, izq cancela
-void uiTeclasMensaje(int tecla);    // cualquier tecla cierra el mensaje
+void uiTeclasOpcion(int tecla);     // teclas dentro de la opción actual
 
 // -----------------------------------------------------------------------------
 //  Dibujo (una por pantalla)
 // -----------------------------------------------------------------------------
 void uiDibujarPrincipal();
 void uiDibujarMenu();
-void uiDibujarEditar();
-void uiDibujarMensaje();
+void printMenu(byte seleccion);   // menú con la opción "seleccion" marcada
+void uiDibujarOpcion();         // llama a la pantalla de la opción actual
+
+// Una pantalla por opción del menú
+void pantallaVelocidad();
+void pantallaAceleracion();
+void pantallaArranque();
+void pantallaParada();
+void pantallaParametros();
+void pantallaPotenciometro();
+void pantallaReset();
 
 void uiRefrescarMedidas();      // repinta solo los datos que cambian solos
                                 // (rpm real, potenciómetro) sin borrar la pantalla
@@ -84,21 +81,6 @@ void uiRefrescarMedidas();      // repinta solo los datos que cambian solos
 void uiEjecutarOpcion(OpcionMenu op);   // decide qué hace cada opción del menú
 
 // -----------------------------------------------------------------------------
-//  Edición genérica de valores
-// -----------------------------------------------------------------------------
-void uiEmpezarEdicion(Parametro p);     // copia el valor actual y fija min/max/paso
-void uiCambiarValor(int sentido);       // +1 sube, -1 baja (respeta min/max)
-void uiCambiarPaso();                   // rota el paso: 1 -> 10 -> 100 (o 0.01 -> 0.1 -> 1)
-void uiGuardarEdicion();                // escribe el valor en el estado de control
-void uiCancelarEdicion();               // descarta y vuelve al menú
-
-// -----------------------------------------------------------------------------
-//  Mensajes temporales (sin delay)
-// -----------------------------------------------------------------------------
-void uiMostrarMensaje(const char* texto, unsigned long duracionMs);
-bool uiMensajeCaducado();               // true cuando ya pasó la duración
-
-// -----------------------------------------------------------------------------
 //  Utilidades de dibujo
 // -----------------------------------------------------------------------------
 void uiImprimirLinea(byte fila, const char* texto);  // escribe y rellena con
@@ -106,6 +88,5 @@ void uiImprimirLinea(byte fila, const char* texto);  // escribe y rellena con
 void uiFormatearFloat(float valor, byte decimales, char* buffer, byte ancho);
                                                      // envoltorio de dtostrf()
 const char* uiNombreOpcion(OpcionMenu op);           // "Velocidad", "Aceleracion"...
-const char* uiNombreParametro(Parametro p);          // "Velocidad", "Kp"...
 
 #endif // UI_H

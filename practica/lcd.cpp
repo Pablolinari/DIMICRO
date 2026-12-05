@@ -99,7 +99,7 @@ void write(byte valor) {
 
 //Imprime por pantalla un String
 
-void printDisp(char* frase) {
+void printDisp(const char* frase) {
   int i = 0;
   while (frase[i] != '\0') {
     write(frase[i]);
@@ -218,11 +218,25 @@ void setmode() {
 
 
 
-void reset() {
-  sbi(DDRB, DDB6);  // RS
-  sbi(DDRB, DDB5);  //RW
-  sbi(DDRB, DDB4);  //E
+// Configura los pines del LCD por registros e inicializa el display
+void lcdSetup() {
+  // Líneas de control como salida
+  sbi(LCD_RS_DDR, LCD_RS_BIT);  // RS
+  sbi(LCD_RW_DDR, LCD_RW_BIT);  // R/W
+  sbi(LCD_E_DDR,  LCD_E_BIT);   // E
+
+  // Estado de reposo: RS = 0, R/W = 0 (escritura), E = 0
+  cbi(LCD_RS_PORT, LCD_RS_BIT);
+  cbi(LCD_RW_PORT, LCD_RW_BIT);
+  cbi(LCD_E_PORT,  LCD_E_BIT);
+
+  // Bus de datos D0..D7 como salida
   setIO(true);
+
+  reset();  // secuencia de inicialización del controlador
+}
+
+void reset() {
   clear(); //supuestamente no hace falta
   setmode();
   display();

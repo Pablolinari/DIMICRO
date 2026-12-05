@@ -1,32 +1,20 @@
-// =============================================================================
-//  config.h  -  Configuración central de la práctica
-// -----------------------------------------------------------------------------
-//  Rellena / revisa los valores marcados con  TODO.
-//  Los que ya tienen valor están sacados de tu código actual (lcd.cpp,
-//  teclado.cpp, motor.cpp); comprueba que siguen siendo correctos.
-//  Placa: ATmega32U4 (Arduino Leonardo / Micro), por los registros que usas.
-// =============================================================================
 #ifndef CONFIG_H
 #define CONFIG_H
 
 #include <Arduino.h>
 
-// -----------------------------------------------------------------------------
-//  Macros de manejo de bits (úsalas desde aquí y bórralas de los .cpp)
-// -----------------------------------------------------------------------------
 #define sbi(port, bit) ((port) |= (1 << (bit)))   // set bit
 #define cbi(port, bit) ((port) &= ~(1 << (bit)))  // clear bit
 
 
-#define SERIAL_BAUDRATE      57600       // TODO: motor.cpp usa 9600, el resto 57600
+#define SERIAL_BAUDRATE      57600       
 
-// =============================================================================
-//  LCD (HD44780, modo 8 bits, acceso directo a registros)
-// =============================================================================
+
 #define LCD_COLUMNAS         20
 #define LCD_FILAS            4
 
 // Líneas de control  (puerto B)
+// pines del lcd
 #define LCD_RS_DDR   DDRB
 #define LCD_RS_PORT  PORTB
 #define LCD_RS_BIT   PORTB6              // pin 10
@@ -37,25 +25,20 @@
 #define LCD_E_PORT   PORTB
 #define LCD_E_BIT    PORTB4              // pin 8
 
-// Bus de datos D7..D0 (puerto / bit / pin Arduino)
-//   D7 -> PD2 (pin 0)   D6 -> PD3 (pin 1)   D5 -> PD1 (pin 2)   D4 -> PD0 (pin 3)
-//   D3 -> PD4 (pin 4)   D2 -> PC6 (pin 5)   D1 -> PD7 (pin 6)   D0 -> PE6 (pin 7)
-// Busy flag (D7) se lee en:
+
 #define LCD_BUSY_PIN_REG     PIND
 #define LCD_BUSY_BIT         PIND2
 
-// =============================================================================
-//  TECLADO ANALÓGICO (5 botones en divisor resistivo)
-// =============================================================================
+//Pines del teclado
 #define TECLADO_PIN          A0
 
-// Umbrales del ADC (límite superior de cada tecla)
+// limite de cada tecla 
 #define TECLA1_MAX           73
 #define TECLA2_MAX           226
 #define TECLA3_MAX           401
 #define TECLA4_MAX           546
 #define TECLA5_MAX           890
-#define TECLADO_LIBRE_MIN    1000        // >= esto = ninguna tecla pulsada
+#define TECLADO_LIBRE_MIN    1000        
 
 // Antirrebote / autorepetición
 #define TECLADO_FILTRO_LIBRE     20      // lecturas seguidas "libre" para soltar
@@ -70,33 +53,36 @@
 #define TECLA_IZQUIERDA      3           // TODO
 #define TECLA_DERECHA        4           // TODO
 #define TECLA_OK             5           // TODO
+//pines del motor
+#define MOTOR_PIN_IN1        3           
+#define MOTOR_PIN_IN2        5           
+#define MOTOR_PIN_EN         6           
 
-// =============================================================================
-//  MOTOR DC (puente H)
-// =============================================================================
-// ¡OJO! Los pines que usa motor.cpp (1,2,3,5,6) coinciden con el bus de datos
-// del LCD (pines 0-7). Si usas los dos a la vez tienes que mover el motor/encoder.
-#define MOTOR_PIN_IN1        3           // TODO: cambiar (conflicto con LCD)
-#define MOTOR_PIN_IN2        5           // TODO: cambiar (conflicto con LCD)
-#define MOTOR_PIN_EN         6           // TODO: cambiar (conflicto con LCD) - debe ser PWM
+#define ENCODER_PIN_A        2           
+#define ENCODER_PIN_B        1           
 
-#define MOTOR_PWM_MIN        0           // TODO: PWM por debajo del cual no arranca
+#define MOTOR_PWM_MIN        0           
 #define MOTOR_PWM_MAX        255
-#define MOTOR_SENTIDO_INICIAL 1          // 1 = derecha, 0 = izquierda
+#define MOTOR_SENTIDO_INICIAL 1   // 1 = derecha, 0 = izquierda
 
-// =============================================================================
-//  ENCODER
-// =============================================================================
-#define ENCODER_PIN_A        2           // TODO: cambiar (conflicto con LCD) - mejor pin con interrupción
-#define ENCODER_PIN_B        1           // TODO: cambiar (conflicto con LCD)
+// Potenciómetro de velocidad y sentido: centro = parado,
+// un extremo = RPM_MAX a derechas, el otro = RPM_MAX a izquierdas
+#define POT_PIN              A1          // TODO: pin real del potenciómetro (A0 es el teclado)
+#define POT_ZONA_MUERTA      20          // +-lecturas alrededor del centro que cuentan como 0
 
-// Pulsos por vuelta del eje de salida (float: en motor.cpp está como int y se trunca a 823)
+
 #define ENCODER_PPR          823.1f
 #define ENCODER_FLANCOS      1           // 1 = cuentas solo cambios de A, 2 = A y B, 4 = cuadratura completa
 
-// Periodo de medida de velocidad
-#define VELOCIDAD_PERIODO_MS 100         // ventana de conteo de pulsos
 
+
+
+
+/////MIRAR ESTO BIEN , VER CUALES SOBRAN 
+
+
+// Periodo de medida de velocidad
+#define VELOCIDAD_PERIODO_MS 100         
 // =============================================================================
 //  CONTROL PID  (librería PID_v1)
 // =============================================================================
@@ -124,5 +110,15 @@
 //  INTERFAZ DE USUARIO
 // =============================================================================
 #define UI_REFRESCO_MS       250         // TODO: cada cuánto se repinta el LCD
+
+// =============================================================================
+//  VARIABLES COMPARTIDAS  (definidas en practica.ino)
+//  ui.cpp las escribe desde el menú, motor.cpp las lee
+// =============================================================================
+extern int   consignaRpm;       // velocidad objetivo (rpm)
+extern int   aceleracion;       // 1 .. 10
+extern float kp, ki, kd;        // constantes del PID
+extern bool  motorEnMarcha;     // true tras Arranque, false tras Parada
+extern bool  usarPotenciometro; // true: velocidad por potenciómetro
 
 #endif // CONFIG_H
