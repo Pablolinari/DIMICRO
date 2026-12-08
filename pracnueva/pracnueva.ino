@@ -29,7 +29,7 @@ const double PPR = 823.1;   // pulsos por vuelta del encoder
 
 // Lo que se cambia desde el menú
 int consignaRpm = 0;            // velocidad objetivo (rpm)
-int aceleracion = 1;            // 1 .. 10
+int aceleracion = 0;            // 1 .. 10 (0 = sin configurar, tras reset)
 bool motorEnMarcha = false;
 bool usarPotenciometro = false;
 
@@ -64,7 +64,8 @@ int valor;
 int paso;
 float k[3];
 int kActual;
-float pasoK;
+int pasoKIdx;                   // índice en pasosK
+const float pasosK[4] = { 0.01, 0.1, 1, 10 };
 
 // ============================================================================
 //  LCD  (igual que en el tercer taller del display)
@@ -207,7 +208,9 @@ void isBusy() {
   sbi(PORTB, PORTB5);  // RW
   sbi(PORTB, PORTB4);  // E
   delayMicroseconds(1);
-  while ((PIND & (1 << PIND2)) != 0) {}
+  // espera a que el LCD acabe, pero como mucho 5 ms para no colgar el programa
+  unsigned long t0 = micros();
+  while ((PIND & (1 << PIND2)) != 0 && micros() - t0 < 5000) {}
   cbi(PORTB, PORTB6);  // RS
   cbi(PORTB, PORTB4);  // E
   cbi(PORTB, PORTB5);  // RW
@@ -316,7 +319,10 @@ void actualizarRampa() {
     else objetivo = consignaRpm;
   }
 
-  double incremento = RPM_MAX * aceleracion / 100.0;  // cada 100 ms
+  // con aceleracion = 0 (tras un reset) se comporta como 1 para poder parar
+  int ac = aceleracion;
+  if (ac < 1) ac = 1;
+  double incremento = RPM_MAX * ac / 100.0;  // cada 100 ms
 
   if (rampa < objetivo) {
     rampa += incremento;
@@ -365,9 +371,12 @@ void dibujarPrincipal() {
   char s[21];
   char p[8], i[8], d[8];
 
-  sprintf(s, "Objetivo: %5d rpm", (int)rampa);
+  // fila 0: objetivo (consigna o posición del potenciómetro) y aceleración
+  if (usarPotenciometro) sprintf(s, "Pot: %5d rpm Ac:%2d", rpmPot, aceleracion);
+  else sprintf(s, "Obj: %5d rpm Ac:%2d", consignaRpm, aceleracion);
   linea(0, s);
-  sprintf(s, "Real:     %5d rpm", (int)velocidad);
+  // fila 1: velocidad real medida
+  sprintf(s, "Real:%5d rpm", (int)velocidad);
   linea(1, s);
   dtostrf(Kp, 4, 2, p);
   dtostrf(Ki, 4, 2, i);
@@ -474,7 +483,8 @@ void opcionArranque(int tecla) {
     return;
   }
   linea(0, "Motor en marcha");
-  sprintf(s, "Objetivo: %5d rpm", consignaRpm);
+  if (usarPotenciometro) sprintf(s, "Objetivo: potenc.");
+  else sprintf(s, "Objetivo: %5d rpm", consignaRpm);
   linea(1, s);
   sprintf(s, "Aceleracion: %d", aceleracion);
   linea(2, s);
@@ -506,13 +516,12 @@ void opcionParametros(int tecla) {
     k[1] = Ki;
     k[2] = Kd;
     kActual = 0;
-    pasoK = 0.01;
+    pasoKIdx = 0;
   }
-  if (tecla == ARRIBA) k[kActual] += pasoK;
-  if (tecla == ABAJO) k[kActual] -= pasoK;
+  if (tecla == ARRIBA) k[kActual] += pasosK[pasoKIdx];
+  if (tecla == ABAJO) k[kActual] -= pasosK[pasoKIdx];
   if (tecla == DERECHA) {
-    pasoK = pasoK * 10;  // 0.01 -> 0.1 -> 1 -> 10 -> 0.01
-    if (pasoK > 10) pasoK = 0.01;
+    pasoKIdx = (pasoKIdx + 1) % 4;  // 0.01 -> 0.1 -> 1 -> 10 -> 0.01
   }
   if (tecla == OK) {
     if (kActual < 2) {
@@ -538,7 +547,7 @@ void opcionParametros(int tecla) {
     else sprintf(s, " %s: %s", nombresK[i], numero);
     linea(i, s);
   }
-  dtostrf(pasoK, 1, 2, numero);
+  dtostrf(pasosK[pasoKIdx], 1, 2, numero);
   sprintf(s, "Paso: %s", numero);
   linea(3, s);
 }
@@ -573,8 +582,9 @@ void opcionPotenciometro(int tecla) {
 void opcionReset(int tecla) {
   if (tecla == OK) {
     consignaRpm = 0;
-    aceleracion = 1;
+    aceleracion = 0;
     motorEnMarcha = false;
+    rampa = 0;  // parada inmediata: con Kp=Ki=Kd=0 el PID no frenaría el motor
     usarPotenciometro = false;
     Kp = 0;
     Ki = 0;
