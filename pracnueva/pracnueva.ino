@@ -156,16 +156,23 @@ void medirVelocidad() {
   interrupts();
 
   Input = (600.0 * pulsos) / PPR;
-  if (direccion == 1) velocidad = Input;
-  else velocidad = -Input;
+  if (direccion == 1) {
+    velocidad = Input;
+  } else {
+    velocidad = -Input;
+  }
 }
 
 // Centro = parado, un extremo = RPM_MAX a derechas, el otro a izquierdas
 void leerPotenciometro() {
   int valor = analogRead(PIN_POT) - 512;  // -512 .. 511
-  if (valor > -20 && valor < 20) rpmPot = 0;  // zona muerta en el centro
-  else if (valor > 0) rpmPot = map(valor, 20, 511, 0, RPM_MAX);
-  else rpmPot = -map(-valor, 20, 512, 0, RPM_MAX);
+  if (valor > -20 && valor < 20) {
+    rpmPot = 0;  // zona muerta en el centro
+  } else if (valor > 0) {
+    rpmPot = map(valor, 20, 511, 0, RPM_MAX);
+  } else {
+    rpmPot = -map(-valor, 20, 512, 0, RPM_MAX);
+  }
 }
 
 // Acerca "rampa" al objetivo poco a poco según la aceleración (1..10)
@@ -174,21 +181,30 @@ void leerPotenciometro() {
 void actualizarRampa() {
   double objetivo = 0;  // parado -> decelera hasta 0
   if (motorEnMarcha) {
-    if (usarPotenciometro) objetivo = rpmPot;
-    else objetivo = consignaRpm;
+    if (usarPotenciometro) {
+      objetivo = rpmPot;
+    } else {
+      objetivo = consignaRpm;
+    }
   }
 
   // con aceleracion = 0 (tras un reset) se comporta como 1 para poder parar
   int ac = aceleracion;
-  if (ac < 1) ac = 1;
+  if (ac < 1) {
+    ac = 1;
+  }
   double incremento = RPM_MAX * ac / 100.0;  // cada 100 ms
 
   if (rampa < objetivo) {
     rampa += incremento;
-    if (rampa > objetivo) rampa = objetivo;
+    if (rampa > objetivo) {
+      rampa = objetivo;
+    }
   } else if (rampa > objetivo) {
     rampa -= incremento;
-    if (rampa < objetivo) rampa = objetivo;
+    if (rampa < objetivo) {
+      rampa = objetivo;
+    }
   }
 }
 
@@ -199,8 +215,11 @@ void controlarmotor() {
     Output = 0;
   } else {
     // el signo de la rampa decide el sentido de giro
-    if (rampa > 0) direccion = 1;
-    else direccion = 0;
+    if (rampa > 0) {
+      direccion = 1;
+    } else {
+      direccion = 0;
+    }
     digitalWrite(PIN_IN1, direccion);
     digitalWrite(PIN_IN2, !direccion);
 
@@ -213,7 +232,9 @@ void controlarmotor() {
 
 // Se llama en cada vuelta del loop, pero solo hace algo cada 100 ms
 void motorActualizar() {
-  if (millis() - antes < 100) return;
+  if (millis() - antes < 100) {
+    return;
+  }
   antes = millis();
 
   medirVelocidad();
@@ -231,8 +252,11 @@ void dibujarPrincipal() {
   char p[8], i[8], d[8];
 
   // fila 0: objetivo (consigna o posición del potenciómetro) y aceleración
-  if (usarPotenciometro) sprintf(s, "Pot: %5d rpm Ac:%2d", rpmPot, aceleracion);
-  else sprintf(s, "Obj: %5d rpm Ac:%2d", consignaRpm, aceleracion);
+  if (usarPotenciometro) {
+    sprintf(s, "Pot: %5d rpm Ac:%2d", rpmPot, aceleracion);
+  } else {
+    sprintf(s, "Obj: %5d rpm Ac:%2d", consignaRpm, aceleracion);
+  }
   linea(0, s);
   // fila 1: velocidad real medida
   sprintf(s, "Real:%5d rpm", (int)velocidad);
@@ -242,15 +266,21 @@ void dibujarPrincipal() {
   dtostrf(Kd, 4, 2, d);
   sprintf(s, "P%s I%s D%s", p, i, d);
   linea(2, s);
-  if (motorEnMarcha) lineaEstado("Marcha");
-  else lineaEstado("Parado");
+  if (motorEnMarcha) {
+    lineaEstado("Marcha");
+  } else {
+    lineaEstado("Parado");
+  }
 }
 
 // Fila 3 de la pantalla principal: marcha/parado + teclado/potenciómetro
 void lineaEstado(const char* estado) {
   char s[21];
-  if (usarPotenciometro) sprintf(s, "%s  Potenc.", estado);
-  else sprintf(s, "%s  Teclado", estado);
+  if (usarPotenciometro) {
+    sprintf(s, "%s  Potenc.", estado);
+  } else {
+    sprintf(s, "%s  Teclado", estado);
+  }
   linea(3, s);
 }
 
@@ -259,12 +289,17 @@ void lineaEstado(const char* estado) {
 void dibujarMenu() {
   char s[21];
   int primera = 0;
-  if (seleccion > 3) primera = seleccion - 3;
+  if (seleccion > 3) {
+    primera = seleccion - 3;
+  }
 
   for (int fila = 0; fila < 4; fila++) {
     int op = primera + fila;
-    if (op == seleccion) sprintf(s, ">%s", nombres[op]);
-    else sprintf(s, " %s", nombres[op]);
+    if (op == seleccion) {
+      sprintf(s, ">%s", nombres[op]);
+    } else {
+      sprintf(s, " %s", nombres[op]);
+    }
     linea(fila, s);
   }
 }
@@ -286,11 +321,17 @@ void opcionVelocidad(int tecla) {
     valor = consignaRpm;
     paso = 1;
   }
-  if (tecla == ARRIBA) valor += paso;
-  if (tecla == ABAJO) valor -= paso;
+  if (tecla == ARRIBA) {
+    valor += paso;
+  }
+  if (tecla == ABAJO) {
+    valor -= paso;
+  }
   if (tecla == DERECHA) {
     paso = paso * 10;  // 1 -> 10 -> 100 -> 1
-    if (paso > 100) paso = 1;
+    if (paso > 100) {
+      paso = 1;
+    }
   }
   if (tecla == OK) {
     consignaRpm = valor;
@@ -313,9 +354,15 @@ void opcionVelocidad(int tecla) {
 
 void opcionAceleracion(int tecla) {
   char s[21];
-  if (tecla == 0) valor = aceleracion;
-  if (tecla == ARRIBA) valor++;
-  if (tecla == ABAJO) valor--;
+  if (tecla == 0) {
+    valor = aceleracion;
+  }
+  if (tecla == ARRIBA) {
+    valor++;
+  }
+  if (tecla == ABAJO) {
+    valor--;
+  }
   if (tecla == OK) {
     aceleracion = valor;
     volverMenu();
@@ -336,14 +383,19 @@ void opcionAceleracion(int tecla) {
 
 void opcionArranque(int tecla) {
   char s[21];
-  if (tecla == 0) motorEnMarcha = true;
+  if (tecla == 0) {
+    motorEnMarcha = true;
+  }
   if (tecla == OK || tecla == IZQUIERDA) {
     volverMenu();
     return;
   }
   linea(0, "Motor en marcha");
-  if (usarPotenciometro) sprintf(s, "Objetivo: potenc.");
-  else sprintf(s, "Objetivo: %5d rpm", consignaRpm);
+  if (usarPotenciometro) {
+    sprintf(s, "Objetivo: potenc.");
+  } else {
+    sprintf(s, "Objetivo: %5d rpm", consignaRpm);
+  }
   linea(1, s);
   sprintf(s, "Aceleracion: %d", aceleracion);
   linea(2, s);
@@ -352,7 +404,9 @@ void opcionArranque(int tecla) {
 
 void opcionParada(int tecla) {
   char s[21];
-  if (tecla == 0) motorEnMarcha = false;
+  if (tecla == 0) {
+    motorEnMarcha = false;
+  }
   if (tecla == OK || tecla == IZQUIERDA) {
     volverMenu();
     return;
@@ -377,8 +431,12 @@ void opcionParametros(int tecla) {
     kActual = 0;
     pasoKIdx = 0;
   }
-  if (tecla == ARRIBA) k[kActual] += pasosK[pasoKIdx];
-  if (tecla == ABAJO) k[kActual] -= pasosK[pasoKIdx];
+  if (tecla == ARRIBA) {
+    k[kActual] += pasosK[pasoKIdx];
+  }
+  if (tecla == ABAJO) {
+    k[kActual] -= pasosK[pasoKIdx];
+  }
   if (tecla == DERECHA) {
     pasoKIdx = (pasoKIdx + 1) % 4;  // 0.01 -> 0.1 -> 1 -> 10 -> 0.01
   }
@@ -402,8 +460,11 @@ void opcionParametros(int tecla) {
 
   for (int i = 0; i < 3; i++) {
     dtostrf(k[i], 6, 2, numero);
-    if (i == kActual) sprintf(s, ">%s: %s", nombresK[i], numero);
-    else sprintf(s, " %s: %s", nombresK[i], numero);
+    if (i == kActual) {
+      sprintf(s, ">%s: %s", nombresK[i], numero);
+    } else {
+      sprintf(s, " %s: %s", nombresK[i], numero);
+    }
     linea(i, s);
   }
   dtostrf(pasosK[pasoKIdx], 1, 2, numero);
@@ -414,10 +475,15 @@ void opcionParametros(int tecla) {
 // valor: 0 = teclado, 1 = potenciómetro
 void opcionPotenciometro(int tecla) {
   if (tecla == 0) {
-    if (usarPotenciometro) valor = 1;
-    else valor = 0;
+    if (usarPotenciometro) {
+      valor = 1;
+    } else {
+      valor = 0;
+    }
   }
-  if (tecla == ARRIBA || tecla == ABAJO) valor = 1 - valor;  // 0 <-> 1
+  if (tecla == ARRIBA || tecla == ABAJO) {
+    valor = 1 - valor;  // 0 <-> 1
+  }
   if (tecla == OK) {
     usarPotenciometro = (valor == 1);
     volverMenu();
@@ -478,10 +544,16 @@ void opcion(int tecla) {
 // Qué hace cada tecla según la pantalla en la que estamos
 void uiTecla(int tecla) {
   if (pantalla == PRINCIPAL) {
-    if (tecla == OK) volverMenu();
+    if (tecla == OK) {
+      volverMenu();
+    }
   } else if (pantalla == MENU) {
-    if (tecla == ARRIBA && seleccion > 0) seleccion--;
-    if (tecla == ABAJO && seleccion < 6) seleccion++;
+    if (tecla == ARRIBA && seleccion > 0) {
+      seleccion--;
+    }
+    if (tecla == ABAJO && seleccion < 6) {
+      seleccion++;
+    }
     if (tecla == OK) {
       pantalla = OPCION;
       opcion(0);  // 0 = acabas de entrar
@@ -534,7 +606,9 @@ void setup() {
 
 void loop() {
   int tecla = LeerTeclado();
-  if (tecla != 0) uiTecla(tecla);
+  if (tecla != 0) {
+    uiTecla(tecla);
+  }
 
   motorActualizar();
 

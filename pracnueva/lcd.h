@@ -36,14 +36,46 @@ void setIO(bool salida) {
 
 // Carga el código de bits en D7-D0
 void cargarDatos(byte valor) {
-  if (bitRead(valor, 7) == 0) cbi(LCD_D7_PORT, LCD_D7_BIT); else sbi(LCD_D7_PORT, LCD_D7_BIT);
-  if (bitRead(valor, 6) == 0) cbi(LCD_D6_PORT, LCD_D6_BIT); else sbi(LCD_D6_PORT, LCD_D6_BIT);
-  if (bitRead(valor, 5) == 0) cbi(LCD_D5_PORT, LCD_D5_BIT); else sbi(LCD_D5_PORT, LCD_D5_BIT);
-  if (bitRead(valor, 4) == 0) cbi(LCD_D4_PORT, LCD_D4_BIT); else sbi(LCD_D4_PORT, LCD_D4_BIT);
-  if (bitRead(valor, 3) == 0) cbi(LCD_D3_PORT, LCD_D3_BIT); else sbi(LCD_D3_PORT, LCD_D3_BIT);
-  if (bitRead(valor, 2) == 0) cbi(LCD_D2_PORT, LCD_D2_BIT); else sbi(LCD_D2_PORT, LCD_D2_BIT);
-  if (bitRead(valor, 1) == 0) cbi(LCD_D1_PORT, LCD_D1_BIT); else sbi(LCD_D1_PORT, LCD_D1_BIT);
-  if (bitRead(valor, 0) == 0) cbi(LCD_D0_PORT, LCD_D0_BIT); else sbi(LCD_D0_PORT, LCD_D0_BIT);
+  if (bitRead(valor, 7) == 0) {
+    cbi(LCD_D7_PORT, LCD_D7_BIT);
+  } else {
+    sbi(LCD_D7_PORT, LCD_D7_BIT);
+  }
+  if (bitRead(valor, 6) == 0) {
+    cbi(LCD_D6_PORT, LCD_D6_BIT);
+  } else {
+    sbi(LCD_D6_PORT, LCD_D6_BIT);
+  }
+  if (bitRead(valor, 5) == 0) {
+    cbi(LCD_D5_PORT, LCD_D5_BIT);
+  } else {
+    sbi(LCD_D5_PORT, LCD_D5_BIT);
+  }
+  if (bitRead(valor, 4) == 0) {
+    cbi(LCD_D4_PORT, LCD_D4_BIT);
+  } else {
+    sbi(LCD_D4_PORT, LCD_D4_BIT);
+  }
+  if (bitRead(valor, 3) == 0) {
+    cbi(LCD_D3_PORT, LCD_D3_BIT);
+  } else {
+    sbi(LCD_D3_PORT, LCD_D3_BIT);
+  }
+  if (bitRead(valor, 2) == 0) {
+    cbi(LCD_D2_PORT, LCD_D2_BIT);
+  } else {
+    sbi(LCD_D2_PORT, LCD_D2_BIT);
+  }
+  if (bitRead(valor, 1) == 0) {
+    cbi(LCD_D1_PORT, LCD_D1_BIT);
+  } else {
+    sbi(LCD_D1_PORT, LCD_D1_BIT);
+  }
+  if (bitRead(valor, 0) == 0) {
+    cbi(LCD_D0_PORT, LCD_D0_BIT);
+  } else {
+    sbi(LCD_D0_PORT, LCD_D0_BIT);
+  }
 }
 
 // Espera a que el LCD no esté ocupado (busy flag en D7)
@@ -110,7 +142,9 @@ void clear() {
 void setCursor(byte columna, byte fila) {
   // direcciones de inicio de cada fila
   const byte filas[4] = { 0x00, 0x40, 0x14, 0x54 };
-  if (fila >= 4) return;
+  if (fila >= 4) {
+    return;
+  }
   comando(0x80 | (filas[fila] + columna));
 }
 
