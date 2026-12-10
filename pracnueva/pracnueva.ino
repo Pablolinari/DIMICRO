@@ -1,27 +1,6 @@
 #include <PID_v1.h>
-
-#define sbi(port, bit) (port) |= (1 << (bit))   // setbit
-#define cbi(port, bit) (port) &= ~(1 << (bit))  // clearbit
-
-// ============================================================================
-//  CONSTANTES
-// ============================================================================
-
-// Teclas (TODO: comprobar cuál es cuál en la placa)
-#define ARRIBA    1
-#define ABAJO     2
-#define IZQUIERDA 3
-#define DERECHA   4
-#define OK        5
-
-// Motor
-#define RPM_MAX   200       // TODO: medir las rpm máximas reales del motor
-const double PPR = 823.1;   // pulsos por vuelta del encoder
-
-// Pantallas
-#define PRINCIPAL 0
-#define MENU      1
-#define OPCION    2
+#include "config.h"   // constantes
+#include "lcd.h"      // librería del LCD
 
 // ============================================================================
 //  VARIABLES
@@ -48,9 +27,6 @@ double velocidad = 0;                   // velocidad medida (con signo)
 int rpmPot = 0;                         // lo que pide el potenciómetro (con signo)
 unsigned long antes = 0;
 
-// LCD
-byte estadoDisplay = 0x0C;  // 0000 1 D C B --> Display on/off control
-
 // Interfaz
 int pantalla = PRINCIPAL;
 int seleccion = 0;          // opción marcada en el menú (0 .. 6)
@@ -68,217 +44,100 @@ int pasoKIdx;                   // índice en pasosK
 const float pasosK[4] = { 0.01, 0.1, 1, 10 };
 
 // ============================================================================
-//  LCD  (igual que en el tercer taller del display)
-// ============================================================================
-
-void setIO(bool salida) {
-  if (salida) {
-    // solo los pines de datos
-    sbi(DDRE, DDE6);  //p7
-    sbi(DDRD, DDD7);  //p6
-    sbi(DDRC, DDC6);  //p5
-    sbi(DDRD, DDD4);  //p4
-    sbi(DDRD, DDD0);  //p3
-    sbi(DDRD, DDD1);  //p2
-    sbi(DDRD, DDD3);  //p1
-    sbi(DDRD, DDD2);  //p0
-  } else {
-    cbi(DDRE, DDE6);  //p7
-    cbi(DDRD, DDD7);  //p6
-    cbi(DDRC, DDC6);  //p5
-    cbi(DDRD, DDD4);  //p4
-    cbi(DDRD, DDD0);  //p3
-    cbi(DDRD, DDD1);  //p2
-    cbi(DDRD, DDD3);  //p1
-    cbi(DDRD, DDD2);  //p0
-  }
-}
-
-// Carga el código de bits en D7-D0
-void cargarDatos(byte valor) {
-  if (bitRead(valor, 7) == 0) cbi(PORTD, PORTD2); else sbi(PORTD, PORTD2);
-  if (bitRead(valor, 6) == 0) cbi(PORTD, PORTD3); else sbi(PORTD, PORTD3);
-  if (bitRead(valor, 5) == 0) cbi(PORTD, PORTD1); else sbi(PORTD, PORTD1);
-  if (bitRead(valor, 4) == 0) cbi(PORTD, PORTD0); else sbi(PORTD, PORTD0);
-  if (bitRead(valor, 3) == 0) cbi(PORTD, PORTD4); else sbi(PORTD, PORTD4);
-  if (bitRead(valor, 2) == 0) cbi(PORTC, PORTC6); else sbi(PORTC, PORTC6);
-  if (bitRead(valor, 1) == 0) cbi(PORTD, PORTD7); else sbi(PORTD, PORTD7);
-  if (bitRead(valor, 0) == 0) cbi(PORTE, PORTE6); else sbi(PORTE, PORTE6);
-}
-
-// Escribe un caracter por pantalla
-void write(byte valor) {
-  isBusy();
-  sbi(PORTB, PORTB6);  // RS = 1
-  cbi(PORTB, PORTB5);  // R/W = 0
-  cargarDatos(valor);
-  sbi(PORTB, PORTB4);  // E = 1
-  delayMicroseconds(1);
-  cbi(PORTB, PORTB4);  // E = 0
-  delayMicroseconds(37);
-}
-
-// Imprime por pantalla un String
-void printDisp(const char* frase) {
-  int i = 0;
-  while (frase[i] != '\0') {
-    write(frase[i]);
-    i++;
-  }
-}
-
-void comando(byte valor, int timeout) {
-  cbi(PORTB, PORTB6);  // RS = 0
-  cbi(PORTB, PORTB5);  // R/W = 0
-  cargarDatos(valor);
-  sbi(PORTB, PORTB4);  // E = 1
-  delayMicroseconds(1);
-  cbi(PORTB, PORTB4);  // E = 0
-  delayMicroseconds(timeout);
-}
-
-void comando(byte valor) {
-  isBusy();
-  cbi(PORTB, PORTB6);  // RS = 0
-  cbi(PORTB, PORTB5);  // R/W = 0
-  cargarDatos(valor);
-  sbi(PORTB, PORTB4);  // E = 1
-  delayMicroseconds(1);
-  cbi(PORTB, PORTB4);  // E = 0
-}
-
-void clear() {
-  comando(0x01);
-}
-
-void setCursor(byte columna, byte fila) {
-  // direcciones de inicio de cada fila
-  const byte filas[4] = { 0x00, 0x40, 0x14, 0x54 };
-  if (fila >= 4) return;
-  comando(0x80 | (filas[fila] + columna));
-}
-
-void noCursor() {
-  cbi(estadoDisplay, 1);
-  comando(estadoDisplay);
-}
-
-void noBlink() {
-  cbi(estadoDisplay, 0);
-  comando(estadoDisplay);
-}
-
-void display() {
-  sbi(estadoDisplay, 2);
-  comando(estadoDisplay);
-}
-
-void noDisplay() {
-  cbi(estadoDisplay, 2);
-  comando(estadoDisplay);
-}
-
-void setmode() {
-  delay(16);
-  // modo de 8 bits
-  comando(0x30, 4103);
-  comando(0x30, 100);
-  comando(0x30, 100);
-  comando(0x38, 40);
-  comando(0x38, 40);
-  noDisplay();
-  clear();
-  comando(0x6);
-}
-
-void reset() {
-  sbi(DDRB, DDB6);  // RS
-  sbi(DDRB, DDB5);  // RW
-  sbi(DDRB, DDB4);  // E
-  setIO(true);
-  setmode();
-  display();
-  noCursor();
-  noBlink();
-}
-
-void isBusy() {
-  setIO(false);
-  cbi(PORTB, PORTB6);  // RS
-  sbi(PORTB, PORTB5);  // RW
-  sbi(PORTB, PORTB4);  // E
-  delayMicroseconds(1);
-  // espera a que el LCD acabe, pero como mucho 5 ms para no colgar el programa
-  unsigned long t0 = micros();
-  while ((PIND & (1 << PIND2)) != 0 && micros() - t0 < 5000) {}
-  cbi(PORTB, PORTB6);  // RS
-  cbi(PORTB, PORTB4);  // E
-  cbi(PORTB, PORTB5);  // RW
-  setIO(true);
-}
-
-// Escribe el texto en la fila y rellena con espacios hasta el final
-// (así se borra lo que hubiera antes sin usar clear y sin parpadeo)
-void linea(byte fila, const char* texto) {
-  setCursor(0, fila);
-  printDisp(texto);
-  for (int i = strlen(texto); i < 20; i++) {
-    write(' ');
-  }
-}
-
-// ============================================================================
 //  TECLADO  (como en el taller, pero sin bloquear el programa)
 // ============================================================================
 
-// Convierte la lectura analógica en el número de tecla (0 = ninguna)
+// Igual que LeerTeclado_filtroespera() + TecladoLibre() del taller, pero
+// en vez de quedarse en un while hasta que haya tecla, hace UNA lectura
+// cada vez que se llama (en cada vuelta del loop) y los contadores se
+// guardan entre llamadas. Así el motor sigue funcionando mientras tanto.
+//  - una tecla tiene que leerse "filtro" (100) veces seguidas para aceptarla
+//  - después hay que leer "filtroLibre" (20) veces seguidas sin tecla
+//    (TecladoLibre) antes de aceptar otra
+// Devuelve la tecla (1..5) una sola vez por pulsación, o 0 si no hay.
+int filtro = 100;
+int filtroLibre = 20;
+int f1 = 100, f2 = 100, f3 = 100, f4 = 100, f5 = 100;
+int cuentaLibre = 20;   // > 0: esperando a que se suelte el teclado
+
 int LeerTeclado() {
-  int valor = analogRead(A0);
-  if (valor <= 73) return 1;
-  else if (valor <= 226) return 2;
-  else if (valor <= 401) return 3;
-  else if (valor <= 546) return 4;
-  else if (valor <= 890) return 5;
-  return 0;
-}
+  int valor = analogRead(PIN_TECLADO);
+  int boton = 0;
 
-int teclaAnterior = 0;
-int cuenta = 0;
-bool esperandoLibre = false;
-
-// Devuelve la tecla una sola vez por pulsación, o 0 si no hay.
-// Hace una lectura en cada vuelta del loop:
-//  - la tecla tiene que leerse 100 veces seguidas igual para aceptarla
-//  - después hay que leer 20 veces seguidas "libre" antes de aceptar otra
-int leerTecla() {
-  int tecla = LeerTeclado();
-
-  if (esperandoLibre) {
-    if (tecla == 0) {
-      cuenta--;
-      if (cuenta == 0) {
-        esperandoLibre = false;
-        teclaAnterior = 0;
-      }
+  // TecladoLibre(): hacen falta 20 lecturas seguidas sin tecla
+  if (cuentaLibre > 0) {
+    if (valor >= 1000) {
+      cuentaLibre--;
     } else {
-      cuenta = 20;
+      cuentaLibre = filtroLibre;
     }
     return 0;
   }
 
-  if (tecla == 0 || tecla != teclaAnterior) {
-    teclaAnterior = tecla;
-    cuenta = 100;
-    return 0;
+  // LeerTeclado_filtroespera()
+  if (valor >= 1000) {
+    f1 = filtro;
+    f2 = filtro;
+    f3 = filtro;
+    f4 = filtro;
+    f5 = filtro;
+  } else if (valor >= 0 && valor <= 73) {
+    f1--;
+    f2 = filtro;
+    f3 = filtro;
+    f4 = filtro;
+    f5 = filtro;
+  } else if ((valor >= 73 && valor <= 226)) {
+    f2--;
+    f1 = filtro;
+    f3 = filtro;
+    f4 = filtro;
+    f5 = filtro;
+  } else if ((valor >= 226 && valor <= 401)) {
+    f3--;
+    f2 = filtro;
+    f1 = filtro;
+    f4 = filtro;
+    f5 = filtro;
+  } else if ((valor >= 401 && valor <= 546)) {
+    f4--;
+    f2 = filtro;
+    f3 = filtro;
+    f1 = filtro;
+    f5 = filtro;
+  } else if ((valor >= 546 && valor <= 890)) {
+    f5--;
+    f2 = filtro;
+    f3 = filtro;
+    f4 = filtro;
+    f1 = filtro;
+  }
+  if (f1 == 0) {
+    boton = 1;
+  }
+  if (f2 == 0) {
+    boton = 2;
+  }
+  if (f3 == 0) {
+    boton = 3;
+  }
+  if (f4 == 0) {
+    boton = 4;
+  }
+  if (f5 == 0) {
+    boton = 5;
   }
 
-  cuenta--;
-  if (cuenta == 0) {
-    esperandoLibre = true;
-    cuenta = 20;
-    return tecla;
+  // Tecla aceptada: se reinician los filtros y se espera a que se suelte
+  if (boton != 0) {
+    f1 = filtro;
+    f2 = filtro;
+    f3 = filtro;
+    f4 = filtro;
+    f5 = filtro;
+    cuentaLibre = filtroLibre;
   }
-  return 0;
+  return boton;
 }
 
 // ============================================================================
@@ -303,7 +162,7 @@ void medirVelocidad() {
 
 // Centro = parado, un extremo = RPM_MAX a derechas, el otro a izquierdas
 void leerPotenciometro() {
-  int valor = analogRead(A1) - 512;  // -512 .. 511
+  int valor = analogRead(PIN_POT) - 512;  // -512 .. 511
   if (valor > -20 && valor < 20) rpmPot = 0;  // zona muerta en el centro
   else if (valor > 0) rpmPot = map(valor, 20, 511, 0, RPM_MAX);
   else rpmPot = -map(-valor, 20, 512, 0, RPM_MAX);
@@ -342,14 +201,14 @@ void controlarmotor() {
     // el signo de la rampa decide el sentido de giro
     if (rampa > 0) direccion = 1;
     else direccion = 0;
-    digitalWrite(3, direccion);
-    digitalWrite(5, !direccion);
+    digitalWrite(PIN_IN1, direccion);
+    digitalWrite(PIN_IN2, !direccion);
 
     myPID.SetMode(AUTOMATIC);
     Setpoint = fabs(rampa);
     myPID.Compute();
   }
-  analogWrite(6, Output);
+  analogWrite(PIN_ENABLE, Output);
 }
 
 // Se llama en cada vuelta del loop, pero solo hace algo cada 100 ms
@@ -363,7 +222,7 @@ void motorActualizar() {
   controlarmotor();
 }
 
-// ============================================================================
+// ===========================================================================
 //  PANTALLAS
 // ============================================================================
 
@@ -648,19 +507,19 @@ void setup() {
 
   // LCD y teclado
   reset();
-  pinMode(A0, INPUT);  // teclado
-  pinMode(A1, INPUT);  // potenciómetro
+  pinMode(PIN_TECLADO, INPUT);  // teclado
+  pinMode(PIN_POT, INPUT);  // potenciómetro
 
   // Motor
-  pinMode(1, INPUT_PULLUP);  // encoder b
-  pinMode(2, INPUT_PULLUP);  // encoder a
-  pinMode(3, OUTPUT);        // IN1
-  pinMode(5, OUTPUT);        // IN2
-  pinMode(6, OUTPUT);        // enable
-  digitalWrite(3, direccion);
-  digitalWrite(5, !direccion);
-  analogWrite(6, 0);         // arranca parado
-  attachInterrupt(digitalPinToInterrupt(2), contarPulso, CHANGE);
+  pinMode(PIN_ENC_B, INPUT_PULLUP);  // encoder b
+  pinMode(PIN_ENC_A, INPUT_PULLUP);  // encoder a
+  pinMode(PIN_IN1, OUTPUT);     // IN1
+  pinMode(PIN_IN2, OUTPUT);     // IN2
+  pinMode(PIN_ENABLE, OUTPUT);  // enable
+  digitalWrite(PIN_IN1, direccion);
+  digitalWrite(PIN_IN2, !direccion);
+  analogWrite(PIN_ENABLE, 0);         // arranca parado
+  attachInterrupt(digitalPinToInterrupt(PIN_ENC_A), contarPulso, CHANGE);
 
   // PID
   Setpoint = 0;
@@ -674,7 +533,7 @@ void setup() {
 }
 
 void loop() {
-  int tecla = leerTecla();
+  int tecla = LeerTeclado();
   if (tecla != 0) uiTecla(tecla);
 
   motorActualizar();
