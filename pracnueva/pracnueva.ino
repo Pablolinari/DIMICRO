@@ -14,8 +14,8 @@ bool usarPotenciometro = false;
 
 // PID (igual que en el taller)
 double Setpoint, Input, Output;
-double Kp = 0.0;
-double Ki = 0.0;
+double Kp = 0.75;
+double Ki = 0.3;
 double Kd = 0.0;
 PID myPID(&Input, &Output, &Setpoint, Kp, Ki, Kd, DIRECT);
 

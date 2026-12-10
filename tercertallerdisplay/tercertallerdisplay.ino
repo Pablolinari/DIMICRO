@@ -3,7 +3,7 @@
 #define sbi(port, bit) (port) |= (1 << (bit))   //setbit
 #define cbi(port, bit) (port) &= ~(1 << (bit))  //clearbit
 
-//LiquidCrystal lcd(10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0);
+//LiquidCrystal lcd(0, 1, 4, 5, 6, 7, 8, 10, 11, 12, 13);
 //LiquidCrystal lcd(RS,RW,E,D0,D1,D2,D3,D4,D5,D6,D7); --> Indicamos a que pines tenemos conectados cada entrada
 
 void setup() {
@@ -16,23 +16,23 @@ void setup() {
 void setIO(bool salida) {
   if (salida) {
     // solo los pines de datos
-    sbi(DDRE, DDE6);  //p7
-    sbi(DDRD, DDD7);  //p6
-    sbi(DDRC, DDC6);  //p5
-    sbi(DDRD, DDD4);  //p4
-    sbi(DDRD, DDD0);  //p3
-    sbi(DDRD, DDD1);  //p2
-    sbi(DDRD, DDD3);  //p1
-    sbi(DDRD, DDD2);  //p0
+    sbi(DDRC, DDC7);  //D7 pin 13
+    sbi(DDRD, DDD6);  //D6 pin 12
+    sbi(DDRB, DDB7);  //D5 pin 11
+    sbi(DDRB, DDB6);  //D4 pin 10
+    sbi(DDRB, DDB4);  //D3 pin 8
+    sbi(DDRE, DDE6);  //D2 pin 7
+    sbi(DDRD, DDD7);  //D1 pin 6
+    sbi(DDRC, DDC6);  //D0 pin 5
   } else {
-    cbi(DDRE, DDE6);  //p7
-    cbi(DDRD, DDD7);  //p6
-    cbi(DDRC, DDC6);  //p5
-    cbi(DDRD, DDD4);  //p4
-    cbi(DDRD, DDD0);  //p3
-    cbi(DDRD, DDD1);  //p2
-    cbi(DDRD, DDD3);  //p1
-    cbi(DDRD, DDD2);  //p0
+    cbi(DDRC, DDC7);  //D7 pin 13
+    cbi(DDRD, DDD6);  //D6 pin 12
+    cbi(DDRB, DDB7);  //D5 pin 11
+    cbi(DDRB, DDB6);  //D4 pin 10
+    cbi(DDRB, DDB4);  //D3 pin 8
+    cbi(DDRE, DDE6);  //D2 pin 7
+    cbi(DDRD, DDD7);  //D1 pin 6
+    cbi(DDRC, DDC6);  //D0 pin 5
   }
 }
 
@@ -42,52 +42,52 @@ byte estadoEntrada = 0x06;  //
 //Carga el código de bits en D7-D0
 // valor --> dato de 8 bits
 void cargarDatos(byte valor) {
-  if (bitRead(valor, 7) == 0) {
-    cbi(PORTD, PORTD2);
+  if (bitRead(valor, 7) == 0) {  //D7 pin 13
+    cbi(PORTC, PORTC7);
   } else {
-    sbi(PORTD, PORTD2);
+    sbi(PORTC, PORTC7);
   }
 
-  if (bitRead(valor, 6) == 0) {
-    cbi(PORTD, PORTD3);
+  if (bitRead(valor, 6) == 0) {  //D6 pin 12
+    cbi(PORTD, PORTD6);
   } else {
-    sbi(PORTD, PORTD3);
+    sbi(PORTD, PORTD6);
   }
 
-  if (bitRead(valor, 5) == 0) {
-    cbi(PORTD, PORTD1);
+  if (bitRead(valor, 5) == 0) {  //D5 pin 11
+    cbi(PORTB, PORTB7);
   } else {
-    sbi(PORTD, PORTD1);
+    sbi(PORTB, PORTB7);
   }
 
-  if (bitRead(valor, 4) == 0) {
-    cbi(PORTD, PORTD0);
+  if (bitRead(valor, 4) == 0) {  //D4 pin 10
+    cbi(PORTB, PORTB6);
   } else {
-    sbi(PORTD, PORTD0);
+    sbi(PORTB, PORTB6);
   }
 
-  if (bitRead(valor, 3) == 0) {
-    cbi(PORTD, PORTD4);
+  if (bitRead(valor, 3) == 0) {  //D3 pin 8
+    cbi(PORTB, PORTB4);
   } else {
-    sbi(PORTD, PORTD4);
+    sbi(PORTB, PORTB4);
   }
 
-  if (bitRead(valor, 2) == 0) {
-    cbi(PORTC, PORTC6);
+  if (bitRead(valor, 2) == 0) {  //D2 pin 7
+    cbi(PORTE, PORTE6);
   } else {
-    sbi(PORTC, PORTC6);
+    sbi(PORTE, PORTE6);
   }
 
-  if (bitRead(valor, 1) == 0) {
+  if (bitRead(valor, 1) == 0) {  //D1 pin 6
     cbi(PORTD, PORTD7);
   } else {
     sbi(PORTD, PORTD7);
   }
 
-  if (bitRead(valor, 0) == 0) {
-    cbi(PORTE, PORTE6);
+  if (bitRead(valor, 0) == 0) {  //D0 pin 5
+    cbi(PORTC, PORTC6);
   } else {
-    sbi(PORTE, PORTE6);
+    sbi(PORTC, PORTC6);
   }
 }
 
@@ -95,12 +95,12 @@ void cargarDatos(byte valor) {
 // valor --> Código 8 bits con el caracter a imprimir
 void write(byte valor) {
   isBusy();
-  sbi(PORTB, PORTB6);  //RS = 1
-  cbi(PORTB, PORTB5);  // R/W = 0
+  sbi(PORTD, PORTD2);  //RS = 1
+  cbi(PORTD, PORTD3);  // R/W = 0
   cargarDatos(valor);
-  sbi(PORTB, PORTB4);  //E=1
+  sbi(PORTD, PORTD4);  //E=1
   delayMicroseconds(1);
-  cbi(PORTB, PORTB4);  //E=0
+  cbi(PORTD, PORTD4);  //E=0
   delayMicroseconds(37);
 }
 
@@ -115,27 +115,27 @@ void printDisp(char* frase) {
 }
 
 void comando(byte valor, int timeout) {
-  cbi(PORTB, PORTB6);  //RS = 0
-  cbi(PORTB, PORTB5);  //R/W = 0
+  cbi(PORTD, PORTD2);  //RS = 0
+  cbi(PORTD, PORTD3);  //R/W = 0
 
   cargarDatos(valor);
 
-  sbi(PORTB, PORTB4);  // E = 1
+  sbi(PORTD, PORTD4);  // E = 1
   delayMicroseconds(1);
-  cbi(PORTB, PORTB4);  // E = 0
+  cbi(PORTD, PORTD4);  // E = 0
 
   delayMicroseconds(timeout);
 }
 void comando(byte valor) {
   isBusy();
-  cbi(PORTB, PORTB6);  //RS = 0
-  cbi(PORTB, PORTB5);  //R/W = 0
+  cbi(PORTD, PORTD2);  //RS = 0
+  cbi(PORTD, PORTD3);  //R/W = 0
 
   cargarDatos(valor);
 
-  sbi(PORTB, PORTB4);  // E = 1
+  sbi(PORTD, PORTD4);  // E = 1
   delayMicroseconds(1);
-  cbi(PORTB, PORTB4);  // E = 0
+  cbi(PORTD, PORTD4);  // E = 0
 }
 void clear() {
   comando(0x01);
@@ -226,9 +226,9 @@ void setmode() {
 
 
 void reset() {
-  sbi(DDRB, DDB6);  // RS
-  sbi(DDRB, DDB5);  //RW
-  sbi(DDRB, DDB4);  //E
+  sbi(DDRD, DDD2);  // RS
+  sbi(DDRD, DDD3);  //RW
+  sbi(DDRD, DDD4);  //E
   setIO(true);
   clear(); //supuestamente no hace falta
   setmode();
@@ -238,16 +238,16 @@ void reset() {
 }
 void isBusy() {
   setIO(false);
-  cbi(PORTB, PORTB6);    // RS
-  sbi(PORTB, PORTB5);    //Rw
-  sbi(PORTB, PORTB4);    //E
+  cbi(PORTD, PORTD2);    // RS
+  sbi(PORTD, PORTD3);    //Rw
+  sbi(PORTD, PORTD4);    //E
   delayMicroseconds(1);  // por que se supone que tarda 360ns en detectar E
   // mirar si hace falta ir modificando E dentro del bucle para que funcione
-  while (((PIND & (1 << PIND2)) != 0) == 1) {}
+  while (((PINC & (1 << PINC7)) != 0) == 1) {}
 
-  cbi(PORTB, PORTB6);  // RS
-  cbi(PORTB, PORTB4);  //E
-  cbi(PORTB, PORTB5);  //Rw
+  cbi(PORTD, PORTD2);  // RS
+  cbi(PORTD, PORTD4);  //E
+  cbi(PORTD, PORTD3);  //Rw
                        //
   setIO(true);
 }
@@ -272,7 +272,7 @@ void loop() {
   printDisp("as?");
   delay(1500);
 
-  
+  /*
 
   for (i = 0; i < 20; i++) {
     scrollDisplayLeft();
@@ -406,6 +406,7 @@ void loop() {
   setCursor(0, 1);
   printDisp(s2);
   delay(500);
+  */
 }
 
 
