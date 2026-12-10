@@ -193,7 +193,7 @@ void reset() {
 }
 
 // Escribe el texto en la fila y rellena con espacios hasta el final
-// (así se borra lo que hubiera antes sin usar clear y sin parpadeo)
+// para borrar todo lo que había en la linea sin usar clear 
 void linea(byte fila, const char* texto) {
   setCursor(0, fila);
   printDisp(texto);

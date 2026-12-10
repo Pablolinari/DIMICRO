@@ -60,6 +60,40 @@ int filtroLibre = 20;
 int f1 = 100, f2 = 100, f3 = 100, f4 = 100, f5 = 100;
 int cuentaLibre = 20;   // > 0: esperando a que se suelte el teclado
 
+// RepetirTecla() del taller, sin bloquear.
+// En el taller era un for de "espera" lecturas con delay(1) entre ellas
+// (= espera ms) que devolvía la tecla si había seguido pulsada todo el
+// rato; la primera vez espera 800 y luego 200. Aquí se hace igual pero
+// midiendo el tiempo con millis(), con una lectura en cada llamada.
+int teclaRepe = 0;              // tecla que se está repitiendo (0 = ninguna)
+int repe = 800;                 // 800 ms la primera vez, luego 200 ms
+unsigned long inicioRepe = 0;   // desde cuándo se cuenta la espera
+
+int RepetirTecla(int valor) {
+  int boton = 0;
+  if (teclaRepe == 1 && valor >= 0 && valor <= 73) {
+    boton = 1;
+  } else if (teclaRepe == 2 && valor >= 73 && valor <= 226) {
+    boton = 2;
+  } else if (teclaRepe == 3 && valor >= 226 && valor <= 401) {
+    boton = 3;
+  } else if (teclaRepe == 4 && valor >= 401 && valor <= 546) {
+    boton = 4;
+  } else if (teclaRepe == 5 && valor >= 546 && valor <= 890) {
+    boton = 5;
+  }
+  if (boton != teclaRepe) {
+    teclaRepe = 0;  // ya no es la misma tecla: se deja de repetir (el break del taller)
+    return 0;
+  }
+  if (millis() - inicioRepe >= repe) {
+    inicioRepe = millis();
+    repe = 200;
+    return teclaRepe;  // ha seguido pulsada todo el rato: se repite
+  }
+  return 0;
+}
+
 int LeerTeclado() {
   int valor = analogRead(PIN_TECLADO);
   int boton = 0;
@@ -70,6 +104,9 @@ int LeerTeclado() {
       cuentaLibre--;
     } else {
       cuentaLibre = filtroLibre;
+      if (teclaRepe != 0) {
+        return RepetirTecla(valor);  // sigue pulsada: ¿toca repetir?
+      }
     }
     return 0;
   }
@@ -136,6 +173,16 @@ int LeerTeclado() {
     f4 = filtro;
     f5 = filtro;
     cuentaLibre = filtroLibre;
+
+    // Solo se repiten ARRIBA y ABAJO (repetir OK o IZQUIERDA haría
+    // entrar y salir de los menús sin control)
+    if (boton == ARRIBA || boton == ABAJO) {
+      teclaRepe = boton;
+    } else {
+      teclaRepe = 0;
+    }
+    repe = 800;
+    inicioRepe = millis();
   }
   return boton;
 }
