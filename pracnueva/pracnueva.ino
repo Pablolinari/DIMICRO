@@ -1,73 +1,48 @@
 #include <PID_v1.h>
-#include "config.h"   // constantes
-#include "lcd.h"      // librería del LCD
+#include "config.h"   
+#include "lcd.h"      
 
-// ============================================================================
-//  VARIABLES
-// ============================================================================
-
-// Lo que se cambia desde el menú
-int consignaRpm = 0;            // velocidad objetivo (rpm)
-int aceleracion = 0;            // 1 .. 10 (0 = sin configurar, tras reset)
+int consignaRpm = 0;// velocidad objetivo (rpm)
+int aceleracion = 0;  // del 1 al 10
 bool motorEnMarcha = false;
 bool usarPotenciometro = false;
 
-// PID (igual que en el taller)
 double Setpoint, Input, Output;
 double Kp = 0.75;
 double Ki = 0.3;
 double Kd = 0.0;
 PID myPID(&Input, &Output, &Setpoint, Kp, Ki, Kd, DIRECT);
 
-// Motor
-volatile unsigned int pulsovuelta = 0;  // lo incrementa la interrupción
-int direccion = 1;                      // 1 = derecha, 0 = izquierda
-double rampa = 0;                       // velocidad objetivo del momento (con signo)
-double velocidad = 0;                   // velocidad medida (con signo)
-int rpmPot = 0;                         // lo que pide el potenciómetro (con signo)
+// variables del motor 
+volatile unsigned int pulsovuelta = 0;  
+int direccion = 1;// 1  derecha 0  izquierda
+double rampa = 0; // velocidad objetivo  
+double velocidad = 0;  //velocidad medida 
+int rpmPot = 0;                         
 unsigned long antes = 0;
 
-// Interfaz
 int pantalla = PRINCIPAL;
-int seleccion = 0;          // opción marcada en el menú (0 .. 6)
+int seleccion = 0;          
 const char* nombres[7] = {
   "Velocidad", "Aceleracion", "Arranque", "Parada",
   "Parametros PID", "Potenciometro", "Reset"
 };
 
-// Copias de los valores mientras se editan (se guardan al pulsar OK)
 int valor;
 int paso;
 float k[3];
 int kActual;
-int pasoKIdx;                   // índice en pasosK
+int pasoKIdx;                   
 const float pasosK[4] = { 0.01, 0.1, 1, 10 };
 
-// ============================================================================
-//  TECLADO  (como en el taller, pero sin bloquear el programa)
-// ============================================================================
-
-// Igual que LeerTeclado_filtroespera() + TecladoLibre() del taller, pero
-// en vez de quedarse en un while hasta que haya tecla, hace UNA lectura
-// cada vez que se llama (en cada vuelta del loop) y los contadores se
-// guardan entre llamadas. Así el motor sigue funcionando mientras tanto.
-//  - una tecla tiene que leerse "filtro" (100) veces seguidas para aceptarla
-//  - después hay que leer "filtroLibre" (20) veces seguidas sin tecla
-//    (TecladoLibre) antes de aceptar otra
-// Devuelve la tecla (1..5) una sola vez por pulsación, o 0 si no hay.
 int filtro = 100;
 int filtroLibre = 20;
 int f1 = 100, f2 = 100, f3 = 100, f4 = 100, f5 = 100;
 int cuentaLibre = 20;   // > 0: esperando a que se suelte el teclado
 
-// RepetirTecla() del taller, sin bloquear.
-// En el taller era un for de "espera" lecturas con delay(1) entre ellas
-// (= espera ms) que devolvía la tecla si había seguido pulsada todo el
-// rato; la primera vez espera 800 y luego 200. Aquí se hace igual pero
-// midiendo el tiempo con millis(), con una lectura en cada llamada.
-int teclaRepe = 0;              // tecla que se está repitiendo (0 = ninguna)
-int repe = 800;                 // 800 ms la primera vez, luego 200 ms
-unsigned long inicioRepe = 0;   // desde cuándo se cuenta la espera
+int teclaRepe = 0;              
+int repe = 800;                 
+unsigned long inicioRepe = 0;   
 
 int RepetirTecla(int valor) {
   int boton = 0;
@@ -187,15 +162,13 @@ int LeerTeclado() {
   return boton;
 }
 
-// ============================================================================
-//  MOTOR  (como en el taller del PID)
-// ============================================================================
+/// control del motor
 
 void contarPulso() {
   pulsovuelta++;
 }
 
-// Pulsos en 100 ms -> rpm
+// contamos los pulsos cada 100 ms
 void medirVelocidad() {
   noInterrupts();
   unsigned int pulsos = pulsovuelta;
@@ -209,8 +182,7 @@ void medirVelocidad() {
     velocidad = -Input;
   }
 }
-
-// Centro = parado, un extremo = RPM_MAX a derechas, el otro a izquierdas
+// TODO , cambiar map por normalizacion nuestra
 void leerPotenciometro() {
   int valor = analogRead(PIN_POT) - 512;  // -512 .. 511
   if (valor > -20 && valor < 20) {
@@ -223,8 +195,6 @@ void leerPotenciometro() {
 }
 
 // Acerca "rampa" al objetivo poco a poco según la aceleración (1..10)
-// aceleracion = 10 -> de 0 a RPM_MAX en 1 s
-// aceleracion = 1  -> de 0 a RPM_MAX en 10 s
 void actualizarRampa() {
   double objetivo = 0;  // parado -> decelera hasta 0
   if (motorEnMarcha) {
@@ -290,9 +260,7 @@ void motorActualizar() {
   controlarmotor();
 }
 
-// ===========================================================================
-//  PANTALLAS
-// ============================================================================
+// menus del lcd 
 
 void dibujarPrincipal() {
   char s[21];
