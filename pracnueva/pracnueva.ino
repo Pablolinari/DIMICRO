@@ -182,15 +182,17 @@ void medirVelocidad() {
     velocidad = -Input;
   }
 }
-// TODO , cambiar map por normalizacion nuestra
+// Normaliza la lectura: fuera de la zona muerta, regla de tres
+// (valor - 20) / (tope - 20) * RPM_MAX. Se usa long porque
+// 491 * 600 no cabe en un int de 16 bits.
 void leerPotenciometro() {
   int valor = analogRead(PIN_POT) - 512;  // -512 .. 511
   if (valor > -20 && valor < 20) {
     rpmPot = 0;  // zona muerta en el centro
   } else if (valor > 0) {
-    rpmPot = map(valor, 20, 511, 0, RPM_MAX);
+    rpmPot = (long)(valor - 20) * RPM_MAX / (511 - 20); // normalizo para poner entre 0 y max
   } else {
-    rpmPot = -map(-valor, 20, 512, 0, RPM_MAX);
+    rpmPot = -((long)(-valor - 20) * RPM_MAX / (512 - 20)); // normalizo para poner entre 0 y -max
   }
 }
 
