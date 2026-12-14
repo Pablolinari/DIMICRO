@@ -2,7 +2,7 @@
 #include "config.h"   
 #include "lcd.h"      
 
-int consignaRpm = 0;// velocidad objetivo (rpm)
+int objetivorpm = 0;// velocidad objetivo 
 int aceleracion = 0;  // del 1 al 10
 bool motorEnMarcha = false;
 bool usarPotenciometro = false;
@@ -203,7 +203,7 @@ void actualizarRampa() {
     if (usarPotenciometro) {
       objetivo = rpmPot;
     } else {
-      objetivo = consignaRpm;
+      objetivo = objetivorpm;
     }
   }
 
@@ -229,7 +229,7 @@ void actualizarRampa() {
 
 void controlarmotor() {
   if (rampa == 0) {
-    // parado: PID en manual para que no se acumule la integral
+    // PID en manual para que no se acumule la integral
     myPID.SetMode(MANUAL);
     Output = 0;
   } else {
@@ -249,7 +249,7 @@ void controlarmotor() {
   analogWrite(PIN_ENABLE, Output);
 }
 
-// Se llama en cada vuelta del loop, pero solo hace algo cada 100 ms
+//actualiza cada 100,ms
 void motorActualizar() {
   if (millis() - antes < 100) {
     return;
@@ -272,7 +272,7 @@ void dibujarPrincipal() {
   if (usarPotenciometro) {
     sprintf(s, "Pot: %5d rpm Ac:%2d", rpmPot, aceleracion);
   } else {
-    sprintf(s, "Obj: %5d rpm Ac:%2d", consignaRpm, aceleracion);
+    sprintf(s, "Obj: %5d rpm Ac:%2d", objetivorpm, aceleracion);
   }
   linea(0, s);
   // fila 1: velocidad real medida
@@ -335,7 +335,7 @@ void volverMenu() {
 void opcionVelocidad(int tecla) {
   char s[21];
   if (tecla == 0) {
-    valor = consignaRpm;
+    valor = objetivorpm;
     paso = 1;
   }
   if (tecla == ARRIBA) {
@@ -351,7 +351,7 @@ void opcionVelocidad(int tecla) {
     }
   }
   if (tecla == OK) {
-    consignaRpm = valor;
+    objetivorpm = valor;
     volverMenu();
     return;
   }
@@ -411,7 +411,7 @@ void opcionArranque(int tecla) {
   if (usarPotenciometro) {
     sprintf(s, "Objetivo: potenc.");
   } else {
-    sprintf(s, "Objetivo: %5d rpm", consignaRpm);
+    sprintf(s, "Objetivo: %5d rpm", objetivorpm);
   }
   linea(1, s);
   sprintf(s, "Aceleracion: %d", aceleracion);
@@ -523,7 +523,7 @@ void opcionPotenciometro(int tecla) {
 
 void opcionReset(int tecla) {
   if (tecla == OK) {
-    consignaRpm = 0;
+    objetivorpm = 0;
     aceleracion = 0;
     motorEnMarcha = false;
     rampa = 0;  // parada inmediata: con Kp=Ki=Kd=0 el PID no frenaría el motor
