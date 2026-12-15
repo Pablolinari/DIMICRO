@@ -18,7 +18,7 @@
 #define OK        5
 
 // Motor
-#define RPM_MAX   600       // TODO: medir las rpm máximas reales del motor
+#define RPM_MAX   350       // rpm máximas reales del motor
 const double PPR = 374;   // pulsos por vuelta del encoder
 
 // Pantallas
@@ -31,20 +31,21 @@ const double PPR = 374;   // pulsos por vuelta del encoder
 // ============================================================================
 
 // --- LCD: bus de datos D7..D0 (registro DDR, registro PORT, bit) ---
-// Cableado en orden: 0 RS, 1 RW, 4 E, 5 D0, 6 D1, 7 D2, 8 D3, 10 D4, 11 D5, 12 D6, 13 D7
-// (quedan libres 2 y 3 para el encoder con attachInterrupt y 9 para el PWM)
+// Cableado: 0 RS, 1 RW, 4 E, 5 D0, 6 D1, 7 D2, 8 D3, 9 D4, A4 D5, 12 D6, 13 D7
+// (quedan libres 2 y 3 para el encoder con attachInterrupt, y 10 y 11 para el
+//  PWM del Timer1 de tallerpwm: pwm1_init() conecta OC1B y OC1C a esos pines)
 #define LCD_D7_DDR   DDRC
 #define LCD_D7_PORT  PORTC
 #define LCD_D7_BIT   7       // PC7 (pin 13)
 #define LCD_D6_DDR   DDRD
 #define LCD_D6_PORT  PORTD
 #define LCD_D6_BIT   6       // PD6 (pin 12)
-#define LCD_D5_DDR   DDRB
-#define LCD_D5_PORT  PORTB
-#define LCD_D5_BIT   7       // PB7 (pin 11)
+#define LCD_D5_DDR   DDRF
+#define LCD_D5_PORT  PORTF
+#define LCD_D5_BIT   1       // PF1 (pin A4)
 #define LCD_D4_DDR   DDRB
 #define LCD_D4_PORT  PORTB
-#define LCD_D4_BIT   6       // PB6 (pin 10)
+#define LCD_D4_BIT   5       // PB5 (pin 9)
 #define LCD_D3_DDR   DDRB
 #define LCD_D3_PORT  PORTB
 #define LCD_D3_BIT   4       // PB4 (pin 8)
@@ -75,15 +76,36 @@ const double PPR = 374;   // pulsos por vuelta del encoder
 
 // --- Teclado y potenciómetro ---
 #define PIN_TECLADO  A0
+#define TECLADO_DDR  DDRF
+#define TECLADO_PORT PORTF
+#define TECLADO_BIT  7       // PF7 (pin A0)
 #define PIN_POT      A1
+#define POT_DDR      DDRF
+#define POT_PORT     PORTF
+#define POT_BIT      6       // PF6 (pin A1)
 
 // --- Motor (puente en H) ---
 #define PIN_IN1      A2
+#define IN1_DDR      DDRF
+#define IN1_PORT     PORTF
+#define IN1_BIT      5       // PF5 (pin A2)
 #define PIN_IN2      A3
-#define PIN_ENABLE   9       // PWM (Timer1)
+#define IN2_DDR      DDRF
+#define IN2_PORT     PORTF
+#define IN2_BIT      4       // PF4 (pin A3)
+#define PIN_ENABLE   10      // PWM Timer1 OC1B (canal 0 de set_pwm_duty)
+#define ENABLE_DDR   DDRB
+#define ENABLE_PORT  PORTB
+#define ENABLE_BIT   6       // PB6 (pin 10)
 
 // --- Encoder ---
 #define PIN_ENC_A    2       // con interrupción (INT1)
+#define ENC_A_DDR    DDRD
+#define ENC_A_PORT   PORTD
+#define ENC_A_BIT    1       // PD1 (pin 2)
 #define PIN_ENC_B    3       // también tiene interrupción (INT0)
+#define ENC_B_DDR    DDRD
+#define ENC_B_PORT   PORTD
+#define ENC_B_BIT    0       // PD0 (pin 3)
 
 #endif // CONFIG_H

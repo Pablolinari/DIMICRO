@@ -1,6 +1,7 @@
 #include <PID_v1.h>
 #include "config.h"   
 #include "lcd.h"      
+// #include "funcionesanalog.h"  // PWM de tallerpwm y ADC de esanalogica (de momento se usan analogRead/analogWrite)
 
 int objetivorpm = 0;// velocidad objetivo 
 int aceleracion = 0;  // del 1 al 10
@@ -56,42 +57,44 @@ int LeerTeclado() {
   }
 
   // LeerTeclado_filtroespera()
-  if (valor >= 1000) {
-    f1 = filtro;
-    f2 = filtro;
-    f3 = filtro;
-    f4 = filtro;
-    f5 = filtro;
-  } else if (valor >= 0 && valor <= 73) {
+  // Rangos sin solapes: cada lectura cae en un solo botón
+  if (valor < 73) {
     f1--;
     f2 = filtro;
     f3 = filtro;
     f4 = filtro;
     f5 = filtro;
-  } else if ((valor >= 73 && valor <= 226)) {
+  } else if (valor < 226) {
     f2--;
     f1 = filtro;
     f3 = filtro;
     f4 = filtro;
     f5 = filtro;
-  } else if ((valor >= 226 && valor <= 401)) {
+  } else if (valor < 401) {
     f3--;
     f2 = filtro;
     f1 = filtro;
     f4 = filtro;
     f5 = filtro;
-  } else if ((valor >= 401 && valor <= 546)) {
+  } else if (valor < 546) {
     f4--;
     f2 = filtro;
     f3 = filtro;
     f1 = filtro;
     f5 = filtro;
-  } else if ((valor >= 546 && valor <= 890)) {
+  } else if (valor <= 890) {
     f5--;
     f2 = filtro;
     f3 = filtro;
     f4 = filtro;
     f1 = filtro;
+  } else {
+    // sin tecla (>= 1000) o lectura dudosa (891..999): se reinician los filtros
+    f1 = filtro;
+    f2 = filtro;
+    f3 = filtro;
+    f4 = filtro;
+    f5 = filtro;
   }
   if (f1 == 0) {
     boton = 1;
@@ -147,9 +150,9 @@ void leerPotenciometro() {
   if (valor > -20 && valor < 20) {
     rpmPot = 0;  // zona muerta en el centro
   } else if (valor > 0) {
-    rpmPot = (long)(valor - 40) * RPM_MAX / (511 - 40); // normalizo para poner entre 0 y max
+    rpmPot = (long)(valor - 20) * RPM_MAX / (511 - 20); // normalizo para poner entre 0 y max
   } else {
-    rpmPot = -((long)(-valor - 40) * RPM_MAX / (512 - 40)); // normalizo para poner entre 0 y -max
+    rpmPot = -((long)(-valor - 20) * RPM_MAX / (512 - 20)); // normalizo para poner entre 0 y -max
   }
 }
 
@@ -548,17 +551,23 @@ void setup() {
 
   // LCD y teclado
   reset();
-  pinMode(PIN_TECLADO, INPUT);  // teclado
-  pinMode(PIN_POT, INPUT);  // potenciómetro
+  cbi(TECLADO_DDR, TECLADO_BIT);   // teclado como entrada
+  cbi(TECLADO_PORT, TECLADO_BIT);  // sin pull-up
+  cbi(POT_DDR, POT_BIT);           // potenciómetro como entrada
+  cbi(POT_PORT, POT_BIT);          // sin pull-up
+  // adc_init();               // ADC para leerAnalog()
 
   // Motor
-  pinMode(PIN_ENC_B, INPUT_PULLUP);  // encoder b
-  pinMode(PIN_ENC_A, INPUT_PULLUP);  // encoder a
-  pinMode(PIN_IN1, OUTPUT);     // IN1
-  pinMode(PIN_IN2, OUTPUT);     // IN2
-  pinMode(PIN_ENABLE, OUTPUT);  // enable
+  cbi(ENC_B_DDR, ENC_B_BIT);    // encoder b como entrada
+  sbi(ENC_B_PORT, ENC_B_BIT);   // con pull-up
+  cbi(ENC_A_DDR, ENC_A_BIT);    // encoder a como entrada
+  sbi(ENC_A_PORT, ENC_A_BIT);   // con pull-up
+  sbi(IN1_DDR, IN1_BIT);        // IN1 como salida
+  sbi(IN2_DDR, IN2_BIT);        // IN2 como salida
+  sbi(ENABLE_DDR, ENABLE_BIT);  // enable como salida
   digitalWrite(PIN_IN1, direccion);
   digitalWrite(PIN_IN2, !direccion);
+  // pwm1_init(511, 64);                 // Fast PWM, TOP = OCR1A = 511 -> ~488 Hz (como analogWrite)
   analogWrite(PIN_ENABLE, 0);         // arranca parado
   attachInterrupt(digitalPinToInterrupt(PIN_ENC_A), contarPulso, CHANGE);
 
