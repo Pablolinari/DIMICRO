@@ -8,8 +8,8 @@ bool motorEnMarcha = false;
 bool usarPotenciometro = false;
 
 double Setpoint, Input, Output;
-double Kp = 0.75;
-double Ki = 0.3;
+double Kp = 0.35;
+double Ki = 0.4;
 double Kd = 0.0;
 PID myPID(&Input, &Output, &Setpoint, Kp, Ki, Kd, DIRECT);
 
@@ -40,38 +40,10 @@ int filtroLibre = 20;
 int f1 = 100, f2 = 100, f3 = 100, f4 = 100, f5 = 100;
 int cuentaLibre = 20;   // > 0: esperando a que se suelte el teclado
 
-int teclaRepe = 0;              
-int repe = 800;                 
-unsigned long inicioRepe = 0;   
-
-int RepetirTecla(int valor) {
-  int boton = 0;
-  if (teclaRepe == 1 && valor >= 0 && valor <= 73) {
-    boton = 1;
-  } else if (teclaRepe == 2 && valor >= 73 && valor <= 226) {
-    boton = 2;
-  } else if (teclaRepe == 3 && valor >= 226 && valor <= 401) {
-    boton = 3;
-  } else if (teclaRepe == 4 && valor >= 401 && valor <= 546) {
-    boton = 4;
-  } else if (teclaRepe == 5 && valor >= 546 && valor <= 890) {
-    boton = 5;
-  }
-  if (boton != teclaRepe) {
-    teclaRepe = 0;  // ya no es la misma tecla: se deja de repetir (el break del taller)
-    return 0;
-  }
-  if (millis() - inicioRepe >= repe) {
-    inicioRepe = millis();
-    repe = 200;
-    return teclaRepe;  // ha seguido pulsada todo el rato: se repite
-  }
-  return 0;
-}
-
 int LeerTeclado() {
   int valor = analogRead(PIN_TECLADO);
   int boton = 0;
+
 
   // TecladoLibre(): hacen falta 20 lecturas seguidas sin tecla
   if (cuentaLibre > 0) {
@@ -79,9 +51,6 @@ int LeerTeclado() {
       cuentaLibre--;
     } else {
       cuentaLibre = filtroLibre;
-      if (teclaRepe != 0) {
-        return RepetirTecla(valor);  // sigue pulsada: ¿toca repetir?
-      }
     }
     return 0;
   }
@@ -148,16 +117,6 @@ int LeerTeclado() {
     f4 = filtro;
     f5 = filtro;
     cuentaLibre = filtroLibre;
-
-    // Solo se repiten ARRIBA y ABAJO (repetir OK o IZQUIERDA haría
-    // entrar y salir de los menús sin control)
-    if (boton == ARRIBA || boton == ABAJO) {
-      teclaRepe = boton;
-    } else {
-      teclaRepe = 0;
-    }
-    repe = 800;
-    inicioRepe = millis();
   }
   return boton;
 }
@@ -175,30 +134,28 @@ void medirVelocidad() {
   pulsovuelta = 0;
   interrupts();
 
-  Input = (600.0 * pulsos) / PPR;
+  Input = (600.0 * pulsos) / (2*PPR);
   if (direccion == 1) {
     velocidad = Input;
   } else {
     velocidad = -Input;
   }
 }
-// Normaliza la lectura: fuera de la zona muerta, regla de tres
-// (valor - 20) / (tope - 20) * RPM_MAX. Se usa long porque
-// 491 * 600 no cabe en un int de 16 bits.
+
 void leerPotenciometro() {
-  int valor = analogRead(PIN_POT) - 512;  // -512 .. 511
+  int valor = analogRead(PIN_POT) - 512;    
   if (valor > -20 && valor < 20) {
     rpmPot = 0;  // zona muerta en el centro
   } else if (valor > 0) {
-    rpmPot = (long)(valor - 20) * RPM_MAX / (511 - 20); // normalizo para poner entre 0 y max
+    rpmPot = (long)(valor - 40) * RPM_MAX / (511 - 40); // normalizo para poner entre 0 y max
   } else {
-    rpmPot = -((long)(-valor - 20) * RPM_MAX / (512 - 20)); // normalizo para poner entre 0 y -max
+    rpmPot = -((long)(-valor - 40) * RPM_MAX / (512 - 40)); // normalizo para poner entre 0 y -max
   }
 }
 
 // Acerca "rampa" al objetivo poco a poco según la aceleración (1..10)
 void actualizarRampa() {
-  double objetivo = 0;  // parado -> decelera hasta 0
+  double objetivo = 0;  
   if (motorEnMarcha) {
     if (usarPotenciometro) {
       objetivo = rpmPot;
@@ -326,12 +283,7 @@ void volverMenu() {
   dibujarMenu();
 }
 
-// ---------------------------------------------------------------------------
-//  Una función por opción del menú.
-//  tecla == 0 significa "acabas de entrar": se copian los valores.
-//  Luego se miran las teclas y se repinta la pantalla.
-// ---------------------------------------------------------------------------
-
+//distintas ociones del menu
 void opcionVelocidad(int tecla) {
   char s[21];
   if (tecla == 0) {
@@ -356,7 +308,7 @@ void opcionVelocidad(int tecla) {
     return;
   }
   if (tecla == IZQUIERDA) {
-    volverMenu();
+    volverMenu();  // sale sin guardar
     return;
   }
   valor = constrain(valor, 0, RPM_MAX);
@@ -364,7 +316,7 @@ void opcionVelocidad(int tecla) {
   linea(0, "Velocidad");
   sprintf(s, "  > %5d rpm", valor);
   linea(1, s);
-  sprintf(s, "Paso: %d", paso);
+  sprintf(s, "Paso:%3d  DER:paso", paso);
   linea(2, s);
   linea(3, "OK:guardar IZQ:salir");
 }

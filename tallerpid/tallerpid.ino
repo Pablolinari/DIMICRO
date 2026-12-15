@@ -3,10 +3,17 @@
 #define sbi(port, bit) (port) |= (1 << (bit));   // setbit
 #define cbi(port, bit) (port) &= ~(1 << (bit));  //clearbit
 
+// Pines del motor (los mismos que en practica/config.h)
+#define PIN_IN1      A2
+#define PIN_IN2      A3
+#define PIN_ENABLE   9       // PWM (Timer1)
+#define PIN_ENC_A    2
+#define PIN_ENC_B    3
+
 int ultimoEstadoA;
 int ultimoEstadoB;
 int direccion = 1;  //derecha
-const double PPR = 823.1;
+const double PPR = 374;  // cambios (subida+bajada) del canal A por vuelta del eje (medido)
 
 // --- VARIABLES DEL SISTEMA ---
 double Setpoint, Input, Output;
@@ -30,21 +37,21 @@ void setup() {
 
   // Inicializamos variables
 
-  Setpoint = 50.0;           // Queremos llegar a 50 grados
-  pinMode(1, INPUT_PULLUP);  //encoder b
-  pinMode(2, INPUT_PULLUP);  //encoder a
-  pinMode(3, OUTPUT);        //IN1
-  pinMode(5, OUTPUT);        //IN2
-  pinMode(6, OUTPUT);        // enable
-  ultimoEstadoA = digitalRead(2);
-  ultimoEstadoB = digitalRead(1);
-  digitalWrite(3, direccion);
-  digitalWrite(5, !direccion);
-  analogWrite(6, 100);
+  Setpoint = 50.0;           // Queremos llegar a 50 rpm
+  pinMode(PIN_ENC_B, INPUT_PULLUP);  //encoder b
+  pinMode(PIN_ENC_A, INPUT_PULLUP);  //encoder a
+  pinMode(PIN_IN1, OUTPUT);          //IN1
+  pinMode(PIN_IN2, OUTPUT);          //IN2
+  pinMode(PIN_ENABLE, OUTPUT);       // enable
+  ultimoEstadoA = digitalRead(PIN_ENC_A);
+  ultimoEstadoB = digitalRead(PIN_ENC_B);
+  digitalWrite(PIN_IN1, direccion);
+  digitalWrite(PIN_IN2, !direccion);
+  analogWrite(PIN_ENABLE, 100);
 
   // Configuramos el PID
   myPID.SetMode(AUTOMATIC);
-  myPID.SetOutputLimits(0, 255);  // Salida tipo PWM (0 a 255)
+  myPID.SetOutputLimits(0, 255);  // Salida tipo PWM (0 a 255): analogWrite no admite mas
   myPID.SetSampleTime(100);       // Calcular cada 100ms
 }
 long contadorA = 0;
@@ -52,20 +59,20 @@ long contadorB = 0;
 unsigned long tiempoAnterior = 0;
 
 void controlarmotor() {
-  analogWrite(6, Output);
+  analogWrite(PIN_ENABLE, Output);
 
   unsigned long antes = millis();
   unsigned int pulsovuelta =0;
 
   while (millis() - antes < 100) {
-    int estadoA = digitalRead(2);
+    int estadoA = digitalRead(PIN_ENC_A);
     if (estadoA != ultimoEstadoA) {
       pulsovuelta++;
       ultimoEstadoA = estadoA;
     }
   }
 
-  Input = (600.0 * pulsovuelta) / (PPR);
+  Input = (600.0 * pulsovuelta) / (2*PPR);
  
 }
 
@@ -105,6 +112,11 @@ void loop() {
 void leerComandosSerie() {
   if (Serial.available()) {
     char letra = Serial.read();
+    // ignoro saltos de linea y espacios: si no, parseFloat se queda
+    // esperando 1 segundo y el PID deja de ejecutarse mientras tanto
+    if (letra == '\n' || letra == '\r' || letra == ' ') {
+      return;
+    }
     double valor = Serial.parseFloat();
 
     switch (letra) {
