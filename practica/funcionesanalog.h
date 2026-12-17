@@ -1,47 +1,10 @@
-// funcionesanalog.h
-// Sustitutos de analogWrite() y analogRead() hechos a mano con registros.
-// Placa: ATmega32U4 (Arduino Leonardo).
-//
-//  escribirAnalog(pin, valor)  -> como analogWrite(). PWM del Timer1 (tallerpwm).
-//  leerAnalog(pin)             -> como analogRead().  ADC del Ejemplo 1 de E/S Analogica.
-//
-// RESUMEN DE REGISTROS QUE SE TOCAN
-// ---------------------------------
-//  PWM (Timer1):
-//   SREG   bit I                -> cli()/sei(): desactiva/activa interrupciones
-//   DDRB   DDB6, DDB7           -> PB6 (pin 10) y PB7 (pin 11) como salida
-//   TCCR1A COM1B1:0, COM1C1:0   -> que hacen las patillas OC1B/OC1C (no invertido)
-//          WGM11:10             -> modo del timer (bits bajos)
-//   TCCR1B WGM13:12             -> modo del timer (bits altos)
-//          CS12:10              -> prescaler (y arranca el timer)
-//   TCCR1C                      -> se pone a 0 (solo tiene los FOC1x)
-//   OCR1A                       -> TOP: fija la frecuencia
-//   OCR1B, OCR1C                -> duty de los canales B (pin 10) y C (pin 11)
-//
-//  ADC:
-//   ADCSRA ADEN                 -> enciende el ADC
-//          ADPS2:0              -> prescaler del reloj del ADC
-//          ADSC                 -> arranca una conversion / indica que acabo
-//   ADMUX  REFS1:0              -> tension de referencia
-//          MUX4:0               -> canal (bits bajos)
-//   ADCSRB MUX5                 -> canal (bit alto)
-//   ADC (ADCL + ADCH)           -> resultado de 10 bits
 
 #ifndef FUNCIONESANALOG_H
 #define FUNCIONESANALOG_H
 
 #include <avr/io.h>
 #include <avr/interrupt.h>
-
-#ifndef sbi
-#define sbi(port, bit) ((port) |= (1 << (bit)))   // set bit
-#endif
-#ifndef cbi
-#define cbi(port, bit) ((port) &= ~(1 << (bit)))  // clear bit
-#endif
-#ifndef getbit
-#define getbit(port, bit) (((port) >> (bit)) & 1) // lee bit
-#endif
+#include "config.h"  
 
 // =====================================================================
 //  SALIDA "ANALOGICA" (PWM con el Timer1) - copiado de tallerpwm
@@ -56,15 +19,11 @@
 // Frecuencia = 16 MHz / (prescaler * (1 + TOP))
 
 void pwm1_init(uint16_t top, uint16_t prescaler) {
-  // SREG.I = 0: sin interrupciones mientras se configura. Los registros de
-  // 16 bits (OCR1x) se escriben en dos accesos de 8 bits usando un registro
-  // TEMP compartido; una interrupcion en medio podria corromperlos.
   cli();
 
   // DDRB: registro de direccion del puerto B (1 = salida, 0 = entrada).
-  // El timer solo saca la onda por OC1B/OC1C si la patilla es salida.
-  //   DDB6 -> PB6 = OC1B = pin 10
-  //   DDB7 -> PB7 = OC1C = pin 11
+  //   DDB6  = pin 10
+  //   DDB7 =pin 11
   sbi(DDRB, DDB6);
   sbi(DDRB, DDB7);
 

@@ -5,6 +5,7 @@
 
 #define sbi(port, bit) (port) |= (1 << (bit))   // setbit
 #define cbi(port, bit) (port) &= ~(1 << (bit))  // clearbit
+#define getbit(port, bit) (((port) >> (bit)) & 1) // lee bit
 
 // ============================================================================
 //  CONSTANTES

@@ -1,7 +1,7 @@
 #include <PID_v1.h>
 #include "config.h"   
 #include "lcd.h"      
-// #include "funcionesanalog.h"  // PWM de tallerpwm y ADC de esanalogica (de momento se usan analogRead/analogWrite)
+#include "funcionesanalog.h"  // PWM de tallerpwm (escribirAnalog) y ADC de esanalogica (leerAnalog)
 
 int objetivorpm = 0;// velocidad objetivo 
 int aceleracion = 0;  // del 1 al 10
@@ -42,7 +42,7 @@ int f1 = 100, f2 = 100, f3 = 100, f4 = 100, f5 = 100;
 int cuentaLibre = 20;   // > 0: esperando a que se suelte el teclado
 
 int LeerTeclado() {
-  int valor = analogRead(PIN_TECLADO);
+  int valor = leerAnalog(PIN_TECLADO);
   int boton = 0;
 
 
@@ -112,7 +112,6 @@ int LeerTeclado() {
     boton = 5;
   }
 
-  // Tecla aceptada: se reinician los filtros y se espera a que se suelte
   if (boton != 0) {
     f1 = filtro;
     f2 = filtro;
@@ -146,7 +145,7 @@ void medirVelocidad() {
 }
 
 void leerPotenciometro() {
-  int valor = analogRead(PIN_POT) - 512;    
+  int valor = leerAnalog(PIN_POT) - 512;    
   if (valor > -20 && valor < 20) {
     rpmPot = 0;  // zona muerta en el centro
   } else if (valor > 0) {
@@ -187,6 +186,16 @@ void actualizarRampa() {
   }
 }
 
+void ponerDireccion() {
+  if (direccion == 1) {
+    sbi(IN1_PORT, IN1_BIT);   // IN1 = 1
+    cbi(IN2_PORT, IN2_BIT);   // IN2 = 0
+  } else {
+    cbi(IN1_PORT, IN1_BIT);   // IN1 = 0
+    sbi(IN2_PORT, IN2_BIT);   // IN2 = 1
+  }
+}
+
 void controlarmotor() {
   if (rampa == 0) {
     // PID en manual para que no se acumule la integral
@@ -199,14 +208,13 @@ void controlarmotor() {
     } else {
       direccion = 0;
     }
-    digitalWrite(PIN_IN1, direccion);
-    digitalWrite(PIN_IN2, !direccion);
+    ponerDireccion();
 
     myPID.SetMode(AUTOMATIC);
     Setpoint = fabs(rampa);
     myPID.Compute();
   }
-  analogWrite(PIN_ENABLE, Output);
+  escribirAnalog(PIN_ENABLE, (uint8_t)Output);
 }
 
 //actualiza cada 100,ms
@@ -555,7 +563,9 @@ void setup() {
   cbi(TECLADO_PORT, TECLADO_BIT);  // sin pull-up
   cbi(POT_DDR, POT_BIT);           // potenciómetro como entrada
   cbi(POT_PORT, POT_BIT);          // sin pull-up
-  // adc_init();               // ADC para leerAnalog()
+  adc_init();                      // ADC para leerAnalog()
+  leerAnalog(PIN_TECLADO);         // primera conversión tras encender el ADC: se descarta
+  leerAnalog(PIN_POT);             // primera lectura del potenciómetro: se descarta
 
   // Motor
   cbi(ENC_B_DDR, ENC_B_BIT);    // encoder b como entrada
@@ -565,10 +575,9 @@ void setup() {
   sbi(IN1_DDR, IN1_BIT);        // IN1 como salida
   sbi(IN2_DDR, IN2_BIT);        // IN2 como salida
   sbi(ENABLE_DDR, ENABLE_BIT);  // enable como salida
-  digitalWrite(PIN_IN1, direccion);
-  digitalWrite(PIN_IN2, !direccion);
-  // pwm1_init(511, 64);                 // Fast PWM, TOP = OCR1A = 511 -> ~488 Hz (como analogWrite)
-  analogWrite(PIN_ENABLE, 0);         // arranca parado
+  ponerDireccion();              // sentido inicial
+  pwm1_init(511, 64);                 // Fast PWM, TOP = OCR1A = 511 -> ~488 Hz
+  escribirAnalog(PIN_ENABLE, 0);      // arranca parado
   attachInterrupt(digitalPinToInterrupt(PIN_ENC_A), contarPulso, CHANGE);
 
   // PID
