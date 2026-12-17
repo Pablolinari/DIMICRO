@@ -7,10 +7,6 @@
 // Estado del registro Display on/off control: 0000 1 D C B
 byte estadoDisplay = 0x0C;
 
-// ============================================================================
-//  LCD  (igual que en el tercer taller del display)
-// ============================================================================
-
 void setIO(bool salida) {
   if (salida) {
     // solo los pines de datos
@@ -78,7 +74,7 @@ void cargarDatos(byte valor) {
   }
 }
 
-// Espera a que el LCD no esté ocupado (busy flag en D7)
+// Espera a que el LCD no esté ocupado 
 void isBusy() {
   setIO(false);
   cbi(LCD_RS_PORT, LCD_RS_BIT);  // RS
@@ -193,7 +189,6 @@ void reset() {
 }
 
 // Escribe el texto en la fila y rellena con espacios hasta el final
-// para borrar todo lo que había en la linea sin usar clear 
 void linea(byte fila, const char* texto) {
   setCursor(0, fila);
   printDisp(texto);
@@ -202,4 +197,4 @@ void linea(byte fila, const char* texto) {
   }
 }
 
-#endif // LCD_H
+#endif 

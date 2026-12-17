@@ -1,7 +1,7 @@
 #include <PID_v1.h>
 #include "config.h"   
 #include "lcd.h"      
-#include "funcionesanalog.h"  // PWM de tallerpwm (escribirAnalog) y ADC de esanalogica (leerAnalog)
+#include "funcionesanalog.h"  
 
 int objetivorpm = 0;// velocidad objetivo 
 int aceleracion = 0;  // del 1 al 10
@@ -39,14 +39,13 @@ const float pasosK[4] = { 0.01, 0.1, 1, 10 };
 int filtro = 100;
 int filtroLibre = 20;
 int f1 = 100, f2 = 100, f3 = 100, f4 = 100, f5 = 100;
-int cuentaLibre = 20;   // > 0: esperando a que se suelte el teclado
+int cuentaLibre = 20;   //espera para soltar teclado
 
-int teclaRepe = 0;        // tecla que se mantiene pulsada (0 = ninguna)
-int repe = 800;           // ms hasta repetir: 800 la primera vez, luego 200
+int teclaRepe = 0;        // tecla que se mantiene pulsada
+int repe = 800;           // ms hasta repetir
 unsigned long tRepe = 0;  // momento de la última pulsación o repetición
 
-// RepetirTecla(): si sigue pulsada la misma tecla, la devuelve otra vez
-// a los 800 ms y después cada 200 ms
+//  si sigue pulsada la misma tecla la devuelve otra vez
 int RepetirTecla(int valor) {
   int boton = 0;
   if (teclaRepe == 1 && valor < 73) {
@@ -60,8 +59,9 @@ int RepetirTecla(int valor) {
   } else if (teclaRepe == 5 && valor >= 546 && valor <= 890) {
     boton = 5;
   }
+  //si no coincide
   if (boton != teclaRepe) {
-    teclaRepe = 0;  // se ha soltado: ahora toca esperar a TecladoLibre()
+    teclaRepe = 0;      
     return 0;
   }
   if (millis() - tRepe >= repe) {
@@ -81,7 +81,7 @@ int LeerTeclado() {
     return RepetirTecla(valor);
   }
 
-  // TecladoLibre(): hacen falta 20 lecturas seguidas sin tecla
+  // hacen falta 20 lecturas seguidas sin tecla
   if (cuentaLibre > 0) {
     if (valor >= 1000) {
       cuentaLibre--;
@@ -90,9 +90,7 @@ int LeerTeclado() {
     }
     return 0;
   }
-
-  // LeerTeclado_filtroespera()
-  // Rangos sin solapes: cada lectura cae en un solo botón
+  // asignamos rangos
   if (valor < 73) {
     f1--;
     f2 = filtro;
@@ -124,7 +122,6 @@ int LeerTeclado() {
     f4 = filtro;
     f1 = filtro;
   } else {
-    // sin tecla (>= 1000) o lectura dudosa (891..999): se reinician los filtros
     f1 = filtro;
     f2 = filtro;
     f3 = filtro;
@@ -154,7 +151,7 @@ int LeerTeclado() {
     f4 = filtro;
     f5 = filtro;
     cuentaLibre = filtroLibre;
-    // solo se repiten ARRIBA y ABAJO (repetir OK o IZQUIERDA saltaría de menú)
+    // solo se repiten arriba y abajo para que no puedas pulsar ok mantenido
     if (boton == ARRIBA || boton == ABAJO) {
       teclaRepe = boton;
       repe = 800;
@@ -187,8 +184,9 @@ void medirVelocidad() {
 
 void leerPotenciometro() {
   int valor = leerAnalog(PIN_POT) - 512;    
+  //dejamos error para que se quede en el centro 
   if (valor > -20 && valor < 20) {
-    rpmPot = 0;  // zona muerta en el centro
+    rpmPot = 0;
   } else if (valor > 0) {
     rpmPot = (long)(valor - 20) * RPM_MAX / (511 - 20); // normalizo para poner entre 0 y max
   } else {
@@ -196,7 +194,7 @@ void leerPotenciometro() {
   }
 }
 
-// Acerca "rampa" al objetivo poco a poco según la aceleración (1..10)
+//actualizo la rampa segun el objetivo
 void actualizarRampa() {
   double objetivo = 0;  
   if (motorEnMarcha) {
@@ -207,13 +205,13 @@ void actualizarRampa() {
     }
   }
 
-  // con aceleracion = 0 (tras un reset) se comporta como 1 para poder parar
   int ac = aceleracion;
   if (ac < 1) {
     ac = 1;
   }
-  double incremento = RPM_MAX * ac / 100.0;  // cada 100 ms
 
+  //incrementamos cada 100
+  double incremento = RPM_MAX * ac / 100.0;  
   if (rampa < objetivo) {
     rampa += incremento;
     if (rampa > objetivo) {
@@ -239,11 +237,11 @@ void ponerDireccion() {
 
 void controlarmotor() {
   if (rampa == 0) {
-    // PID en manual para que no se acumule la integral
+    // pid en manual para que no se acumule la integral
     myPID.SetMode(MANUAL);
     Output = 0;
   } else {
-    // el signo de la rampa decide el sentido de giro
+    //segun signo cambio direccion
     if (rampa > 0) {
       direccion = 1;
     } else {
@@ -259,6 +257,7 @@ void controlarmotor() {
 }
 
 //actualiza cada 100,ms
+
 void motorActualizar() {
   if (millis() - antes < 100) {
     return;
@@ -277,14 +276,14 @@ void dibujarPrincipal() {
   char s[21];
   char p[8], i[8], d[8];
 
-  // fila 0: objetivo (consigna o posición del potenciómetro) y aceleración
+  // fila 0 objetivo 
   if (usarPotenciometro) {
     sprintf(s, "Pot: %5d rpm Ac:%2d", rpmPot, aceleracion);
   } else {
     sprintf(s, "Obj: %5d rpm Ac:%2d", objetivorpm, aceleracion);
   }
   linea(0, s);
-  // fila 1: velocidad real medida
+  // fila 1 velocidad real medida
   sprintf(s, "Real:%5d rpm", (int)velocidad);
   linea(1, s);
   dtostrf(Kp, 4, 2, p);
@@ -299,7 +298,7 @@ void dibujarPrincipal() {
   }
 }
 
-// Fila 3 de la pantalla principal: marcha/parado + teclado/potenciómetro
+// fila 3 de la pantalla principal
 void lineaEstado(const char* estado) {
   char s[21];
   if (usarPotenciometro) {
@@ -310,8 +309,7 @@ void lineaEstado(const char* estado) {
   linea(3, s);
 }
 
-// Menú con '>' en la opción seleccionada.
-// Hay 7 opciones y 4 filas: se enseñan 4 y se desplazan con la selección.
+//dibujar el menu principal
 void dibujarMenu() {
   char s[21];
   int primera = 0;
@@ -349,7 +347,7 @@ void opcionVelocidad(int tecla) {
     valor -= paso;
   }
   if (tecla == DERECHA) {
-    paso = paso * 10;  // 1 -> 10 -> 100 -> 1
+    paso = paso * 10;     
     if (paso > 100) {
       paso = 1;
     }
@@ -359,8 +357,10 @@ void opcionVelocidad(int tecla) {
     volverMenu();
     return;
   }
+
+  // sale sin guardar
   if (tecla == IZQUIERDA) {
-    volverMenu();  // sale sin guardar
+    volverMenu();  
     return;
   }
   valor = constrain(valor, 0, RPM_MAX);
@@ -438,8 +438,7 @@ void opcionParada(int tecla) {
   linea(2, s);
   linea(3, "OK:volver");
 }
-
-// OK pasa de Kp a Ki a Kd; en Kd guarda las tres
+//modificar pid
 void opcionParametros(int tecla) {
   const char* nombresK[3] = { "Kp", "Ki", "Kd" };
   char s[21];
@@ -459,7 +458,7 @@ void opcionParametros(int tecla) {
     k[kActual] -= pasosK[pasoKIdx];
   }
   if (tecla == DERECHA) {
-    pasoKIdx = (pasoKIdx + 1) % 4;  // 0.01 -> 0.1 -> 1 -> 10 -> 0.01
+    pasoKIdx = (pasoKIdx + 1) % 4;  
   }
   if (tecla == OK) {
     if (kActual < 2) {
@@ -530,7 +529,7 @@ void opcionReset(int tecla) {
     objetivorpm = 0;
     aceleracion = 0;
     motorEnMarcha = false;
-    rampa = 0;  // parada inmediata: con Kp=Ki=Kd=0 el PID no frenaría el motor
+    rampa = 0;  
     usarPotenciometro = false;
     Kp = 0;
     Ki = 0;
@@ -549,7 +548,7 @@ void opcionReset(int tecla) {
   linea(3, "OK:si   IZQ:no");
 }
 
-// Llama a la función de la opción que está seleccionada
+// elegir funcion segun tecla que está seleccionada
 void opcion(int tecla) {
   switch (seleccion) {
     case 0: opcionVelocidad(tecla); break;
@@ -562,7 +561,7 @@ void opcion(int tecla) {
   }
 }
 
-// Qué hace cada tecla según la pantalla en la que estamos
+// quw hace cada tecla segun la pantalla en la que estamos
 void uiTecla(int tecla) {
   if (pantalla == PRINCIPAL) {
     if (tecla == OK) {
@@ -577,7 +576,7 @@ void uiTecla(int tecla) {
     }
     if (tecla == OK) {
       pantalla = OPCION;
-      opcion(0);  // 0 = acabas de entrar
+      opcion(0);  
       return;
     }
     if (tecla == IZQUIERDA) {
@@ -600,25 +599,37 @@ void setup() {
 
   // LCD y teclado
   reset();
-  cbi(TECLADO_DDR, TECLADO_BIT);   // teclado como entrada
-  cbi(TECLADO_PORT, TECLADO_BIT);  // sin pull-up
-  cbi(POT_DDR, POT_BIT);           // potenciómetro como entrada
-  cbi(POT_PORT, POT_BIT);          // sin pull-up
-  adc_init();                      // ADC para leerAnalog()
-  leerAnalog(PIN_TECLADO);         // primera conversión tras encender el ADC: se descarta
-  leerAnalog(PIN_POT);             // primera lectura del potenciómetro: se descarta
+  //teclado
+  cbi(TECLADO_DDR, TECLADO_BIT);   
+  cbi(TECLADO_PORT, TECLADO_BIT);  
+  //potenciometro
+  cbi(POT_DDR, POT_BIT);           
+  cbi(POT_PORT, POT_BIT);          
+  //seleccionar adc
+  adc_init();                      
+  leerAnalog(PIN_TECLADO);         
+  // primera lectura del potenciómetro: se descarta
+  leerAnalog(PIN_POT);             
 
   // Motor
-  cbi(ENC_B_DDR, ENC_B_BIT);    // encoder b como entrada
-  sbi(ENC_B_PORT, ENC_B_BIT);   // con pull-up
-  cbi(ENC_A_DDR, ENC_A_BIT);    // encoder a como entrada
-  sbi(ENC_A_PORT, ENC_A_BIT);   // con pull-up
-  sbi(IN1_DDR, IN1_BIT);        // IN1 como salida
-  sbi(IN2_DDR, IN2_BIT);        // IN2 como salida
-  sbi(ENABLE_DDR, ENABLE_BIT);  // enable como salida
+
+// encoder b como entrada con pullup
+  cbi(ENC_B_DDR, ENC_B_BIT);    
+  sbi(ENC_B_PORT, ENC_B_BIT);   
+// encoder a como entrada con pullup
+  cbi(ENC_A_DDR, ENC_A_BIT);    
+  sbi(ENC_A_PORT, ENC_A_BIT);   
+ // IN1 como salida
+  sbi(IN1_DDR, IN1_BIT);       
+// IN2 como salida
+  sbi(IN2_DDR, IN2_BIT);        
+// enable como salida
+  sbi(ENABLE_DDR, ENABLE_BIT);  
   ponerDireccion();              // sentido inicial
-  pwm1_init(511, 64);                 // Fast PWM, TOP = OCR1A = 511 -> ~488 Hz
-  escribirAnalog(PIN_ENABLE, 0);      // arranca parado
+// Fast PWM, TOP = OCR1A = 511
+  pwm1_init(511, 64);                 
+// arranca parado
+  escribirAnalog(PIN_ENABLE, 0);      
   attachInterrupt(digitalPinToInterrupt(PIN_ENC_A), contarPulso, CHANGE);
 
   // PID
@@ -626,7 +637,7 @@ void setup() {
   Input = 0;
   Output = 0;
   myPID.SetOutputLimits(0, 255);
-  myPID.SetSampleTime(90);   // algo menos de 100 ms para que Compute() no se salte ninguna vuelta
+  myPID.SetSampleTime(90);   
 
   clear();
   dibujarPrincipal();

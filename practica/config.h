@@ -7,18 +7,15 @@
 #define cbi(port, bit) (port) &= ~(1 << (bit))  // clearbit
 #define getbit(port, bit) (((port) >> (bit)) & 1) // lee bit
 
-// ============================================================================
 //  CONSTANTES
-// ============================================================================
 
-// Teclas (TODO: comprobar cuál es cuál en la placa)
 #define ARRIBA    2
 #define ABAJO     3
 #define IZQUIERDA 1
 #define DERECHA   4
 #define OK        5
 
-// Motor
+// parametros Motor
 #define RPM_MAX   350       // rpm máximas reales del motor
 const double PPR = 374;   // pulsos por vuelta del encoder
 
@@ -27,14 +24,8 @@ const double PPR = 374;   // pulsos por vuelta del encoder
 #define MENU      1
 #define OPCION    2
 
-// ============================================================================
 //  PINES
-// ============================================================================
 
-// --- LCD: bus de datos D7..D0 (registro DDR, registro PORT, bit) ---
-// Cableado: 0 RS, 1 RW, 4 E, 5 D0, 6 D1, 7 D2, 8 D3, 9 D4, A4 D5, 12 D6, 13 D7
-// (quedan libres 2 y 3 para el encoder con attachInterrupt, y 10 y 11 para el
-//  PWM del Timer1 de tallerpwm: pwm1_init() conecta OC1B y OC1C a esos pines)
 #define LCD_D7_DDR   DDRC
 #define LCD_D7_PORT  PORTC
 #define LCD_D7_BIT   7       // PC7 (pin 13)
@@ -59,12 +50,11 @@ const double PPR = 374;   // pulsos por vuelta del encoder
 #define LCD_D0_DDR   DDRC
 #define LCD_D0_PORT  PORTC
 #define LCD_D0_BIT   6       // PC6 (pin 5)
-
-// Lectura del busy flag (es el pin de D7)
+//busy
 #define LCD_BUSY_PIN PINC
 #define LCD_BUSY_BIT 7       // PC7 (pin 13)
 
-// --- LCD: líneas de control ---
+// --- LCD: líneas de control --- // decir que ponga rs w y e 
 #define LCD_RS_DDR   DDRD
 #define LCD_RS_PORT  PORTD
 #define LCD_RS_BIT   2       // PD2 (pin 0)
@@ -75,7 +65,7 @@ const double PPR = 374;   // pulsos por vuelta del encoder
 #define LCD_E_PORT   PORTD
 #define LCD_E_BIT    4       // PD4 (pin 4)
 
-// --- Teclado y potenciómetro ---
+// Teclado y potenciómetro 
 #define PIN_TECLADO  A0
 #define TECLADO_DDR  DDRF
 #define TECLADO_PORT PORTF
@@ -85,7 +75,7 @@ const double PPR = 374;   // pulsos por vuelta del encoder
 #define POT_PORT     PORTF
 #define POT_BIT      6       // PF6 (pin A1)
 
-// --- Motor (puente en H) ---
+//Motor
 #define PIN_IN1      A2
 #define IN1_DDR      DDRF
 #define IN1_PORT     PORTF
@@ -99,14 +89,14 @@ const double PPR = 374;   // pulsos por vuelta del encoder
 #define ENABLE_PORT  PORTB
 #define ENABLE_BIT   6       // PB6 (pin 10)
 
-// --- Encoder ---
-#define PIN_ENC_A    2       // con interrupción (INT1)
+// Encoder
+#define PIN_ENC_A    2       
 #define ENC_A_DDR    DDRD
 #define ENC_A_PORT   PORTD
-#define ENC_A_BIT    1       // PD1 (pin 2)
-#define PIN_ENC_B    3       // también tiene interrupción (INT0)
+#define ENC_A_BIT    1       
+#define PIN_ENC_B    3       
 #define ENC_B_DDR    DDRD
 #define ENC_B_PORT   PORTD
-#define ENC_B_BIT    0       // PD0 (pin 3)
+#define ENC_B_BIT    0       
 
-#endif // CONFIG_H
+#endif 
