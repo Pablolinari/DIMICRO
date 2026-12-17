@@ -41,10 +41,45 @@ int filtroLibre = 20;
 int f1 = 100, f2 = 100, f3 = 100, f4 = 100, f5 = 100;
 int cuentaLibre = 20;   // > 0: esperando a que se suelte el teclado
 
+int teclaRepe = 0;        // tecla que se mantiene pulsada (0 = ninguna)
+int repe = 800;           // ms hasta repetir: 800 la primera vez, luego 200
+unsigned long tRepe = 0;  // momento de la última pulsación o repetición
+
+// RepetirTecla(): si sigue pulsada la misma tecla, la devuelve otra vez
+// a los 800 ms y después cada 200 ms
+int RepetirTecla(int valor) {
+  int boton = 0;
+  if (teclaRepe == 1 && valor < 73) {
+    boton = 1;
+  } else if (teclaRepe == 2 && valor >= 73 && valor < 226) {
+    boton = 2;
+  } else if (teclaRepe == 3 && valor >= 226 && valor < 401) {
+    boton = 3;
+  } else if (teclaRepe == 4 && valor >= 401 && valor < 546) {
+    boton = 4;
+  } else if (teclaRepe == 5 && valor >= 546 && valor <= 890) {
+    boton = 5;
+  }
+  if (boton != teclaRepe) {
+    teclaRepe = 0;  // se ha soltado: ahora toca esperar a TecladoLibre()
+    return 0;
+  }
+  if (millis() - tRepe >= repe) {
+    tRepe = millis();
+    repe = 200;
+    return boton;
+  }
+  return 0;
+}
+
 int LeerTeclado() {
   int valor = leerAnalog(PIN_TECLADO);
   int boton = 0;
 
+  // mientras la tecla siga pulsada se repite
+  if (teclaRepe != 0) {
+    return RepetirTecla(valor);
+  }
 
   // TecladoLibre(): hacen falta 20 lecturas seguidas sin tecla
   if (cuentaLibre > 0) {
@@ -119,6 +154,12 @@ int LeerTeclado() {
     f4 = filtro;
     f5 = filtro;
     cuentaLibre = filtroLibre;
+    // solo se repiten ARRIBA y ABAJO (repetir OK o IZQUIERDA saltaría de menú)
+    if (boton == ARRIBA || boton == ABAJO) {
+      teclaRepe = boton;
+      repe = 800;
+      tRepe = millis();
+    }
   }
   return boton;
 }
