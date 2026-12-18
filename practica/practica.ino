@@ -164,16 +164,17 @@ int LeerTeclado() {
 
 /// control del motor
 
-void contarPulso() {
+// salta en cada flanco del canal A del encoder (pin 2 = PD1 = INT1)
+ISR(INT1_vect) {
   pulsovuelta++;
 }
 
 // contamos los pulsos cada 100 ms
 void medirVelocidad() {
-  noInterrupts();
+  cli();
   unsigned int pulsos = pulsovuelta;
   pulsovuelta = 0;
-  interrupts();
+  sei();
 
   Input = (600.0 * pulsos) / (2*PPR);
   if (direccion == 1) {
@@ -634,7 +635,9 @@ void setup() {
   pwm1_init(511, 64);                 
 // arranca parado
   escribirAnalog(PIN_ENABLE, 0);      
-  attachInterrupt(digitalPinToInterrupt(PIN_ENC_A), contarPulso, CHANGE);
+// interrupcion del encoder
+  sbi(EICRA, ISC10);   // salta en cada cambio de nivel
+  sbi(EIMSK, INT1);    // habilita INT1
 
   // PID
   Setpoint = 0;
