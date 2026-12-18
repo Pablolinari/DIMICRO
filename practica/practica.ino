@@ -1,5 +1,6 @@
 #include <PID_v1.h>
 #include "config.h"   
+#include "reloj.h"
 #include "lcd.h"      
 #include "funcionesanalog.h"  
 
@@ -64,8 +65,8 @@ int RepetirTecla(int valor) {
     teclaRepe = 0;      
     return 0;
   }
-  if (millis() - tRepe >= repe) {
-    tRepe = millis();
+  if (clock_ms() - tRepe >= repe) {
+    tRepe = clock_ms();
     repe = 200;
     return boton;
   }
@@ -155,7 +156,7 @@ int LeerTeclado() {
     if (boton == ARRIBA || boton == ABAJO) {
       teclaRepe = boton;
       repe = 800;
-      tRepe = millis();
+      tRepe = clock_ms();
     }
   }
   return boton;
@@ -259,10 +260,10 @@ void controlarmotor() {
 //actualiza cada 100,ms
 
 void motorActualizar() {
-  if (millis() - antes < 100) {
+  if (clock_ms() - antes < 100) {
     return;
   }
-  antes = millis();
+  antes = clock_ms();
 
   medirVelocidad();
   leerPotenciometro();
@@ -597,6 +598,9 @@ void uiTecla(int tecla) {
 void setup() {
   Serial.begin(57600);
 
+  // reloj propio (timer3)
+  clock_init();
+
   // LCD y teclado
   reset();
   //teclado
@@ -653,8 +657,8 @@ void loop() {
 
   // la pantalla principal se repinta sola cada 250 ms (la velocidad cambia)
   static unsigned long ultimoRepintado = 0;
-  if (pantalla == PRINCIPAL && millis() - ultimoRepintado >= 250) {
-    ultimoRepintado = millis();
+  if (pantalla == PRINCIPAL && clock_ms() - ultimoRepintado >= 250) {
+    ultimoRepintado = clock_ms();
     dibujarPrincipal();
   }
 }
