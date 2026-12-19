@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 #include "config.h"
+#include "reloj.h"
 
 // Estado del registro Display on/off control: 0000 1 D C B
 byte estadoDisplay = 0x0C;
@@ -82,8 +83,8 @@ void isBusy() {
   sbi(LCD_E_PORT, LCD_E_BIT);  // E
   delayMicroseconds(1);
   // espera a que el LCD acabe, pero como mucho 5 ms para no colgar el programa
-  unsigned long t0 = micros();
-  while ((LCD_BUSY_PIN & (1 << LCD_BUSY_BIT)) != 0 && micros() - t0 < 5000) {}
+  uint32_t t0 = clock_us();
+  while ((LCD_BUSY_PIN & (1 << LCD_BUSY_BIT)) != 0 && clock_us() - t0 < 5000) {}
   cbi(LCD_RS_PORT, LCD_RS_BIT);  // RS
   cbi(LCD_E_PORT, LCD_E_BIT);  // E
   cbi(LCD_RW_PORT, LCD_RW_BIT);  // RW
