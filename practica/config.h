@@ -54,7 +54,7 @@ const double PPR = 374;   // pulsos por vuelta del encoder
 #define LCD_BUSY_PIN PINC
 #define LCD_BUSY_BIT 7       // PC7 (pin 13)
 
-// --- LCD: líneas de control --- // decir que ponga rs w y e 
+//LCD control 
 #define LCD_RS_DDR   DDRD
 #define LCD_RS_PORT  PORTD
 #define LCD_RS_BIT   2       // PD2 (pin 0)
@@ -84,7 +84,7 @@ const double PPR = 374;   // pulsos por vuelta del encoder
 #define IN2_DDR      DDRF
 #define IN2_PORT     PORTF
 #define IN2_BIT      4       // PF4 (pin A3)
-#define PIN_ENABLE   10      // PWM Timer1 OC1B (canal 0 de set_pwm_duty)
+#define PIN_ENABLE   10      
 #define ENABLE_DDR   DDRB
 #define ENABLE_PORT  PORTB
 #define ENABLE_BIT   6       // PB6 (pin 10)

@@ -90,45 +90,30 @@ void escribirAnalog(uint8_t pin, uint8_t valor) {
 
 
 void adc_init() {
-  // encender el adc
-  sbi(ADCSRA, ADEN);
-
-  // configurar el prescaler a 128 16/128
-  sbi(ADCSRA, ADPS2);
+  sbi(ADCSRA, ADEN); // Turn ADC on
+  sbi(ADCSRA, ADPS2); // Prescaler of /128
   sbi(ADCSRA, ADPS1);
   sbi(ADCSRA, ADPS0);
 
-  // referencia AVCC (5V), resultado ajustado a la derecha
-  cbi(ADMUX, REFS1);
+  cbi(ADMUX, REFS1); // Select VRef as Vcc
   sbi(ADMUX, REFS0);
 }
 
-// lo mismo que analogread, pero solo en los pines A0..A5 
 uint16_t leerAnalog(uint8_t pin) {
-  //                                  A0 A1 A2 A3 A4 A5
-  static const uint8_t canalADC[6] = {7, 6, 5, 4, 1, 0};
-  // pasar A0..A5 a 0..5
-  if (pin >= A0) {
-    pin -= A0;
-  }
-  // si el pin no tiene adc devolver 0
-  if (pin > 5) {
+  if (pin != PIN_TECLADO && pin != PIN_POT) {
     return 0;
   }
 
-  const uint8_t ADC_PIN = canalADC[pin];
-  // seleccionar el canal en MUX4..MUX0 (ADMUX) y MUX5 (ADCSRB)
-  ADMUX = (ADMUX & ~0b011111) | (ADC_PIN & 0b011111);
-  ADCSRB = (ADCSRB & ~0b100000) | (ADC_PIN & 0b100000);
+  const uint8_t ADC_PIN = (pin == PIN_TECLADO) ? TECLADO_BIT : POT_BIT; // ADC7 = A0, ADC6 = A1, see Table 24-4
+  ADMUX = (ADMUX & ~0b011111) | (ADC_PIN & 0b011111); // Set MUX4..MUX0 pins
+  ADCSRB = (ADCSRB & ~0b100000) | (ADC_PIN & 0b100000); // Set MUX5 pin
 
-  // empezar la conversion
-  sbi(ADCSRA, ADSC);
+  sbi(ADCSRA, ADSC); //< Start conversion
 
-  // esperar a que acabe (ADSC se pone a 0)
+  // The ADC clears the bit when conversion is done
   while (getbit(ADCSRA, ADSC) != 0) {}
 
-  // leer el resultado
-  uint16_t value = ADC;
+  uint16_t value = ADC; // Read result
   return value;
 }
 
