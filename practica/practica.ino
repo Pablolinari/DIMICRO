@@ -1,10 +1,10 @@
 #include <PID_v1.h>
-#include "config.h"   
+#include "config.h"
 #include "reloj.h"
-#include "lcd.h"      
-#include "funcionesanalog.h"  
+#include "lcd.h"
+#include "funcionesanalog.h"
 
-int objetivorpm = 0;// velocidad objetivo 
+int objetivorpm = 0;  // velocidad objetivo
 int aceleracion = 0;  // del 1 al 10
 bool motorEnMarcha = false;
 bool usarPotenciometro = false;
@@ -15,16 +15,16 @@ double Ki = 0.4;
 double Kd = 0.0;
 PID myPID(&Input, &Output, &Setpoint, Kp, Ki, Kd, DIRECT);
 
-// variables del motor 
-volatile unsigned int pulsovuelta = 0;  
-int direccion = 1;// 1  derecha 0  izquierda
-double rampa = 0; // velocidad objetivo  
-double velocidad = 0;  //velocidad medida 
-int rpmPot = 0;                         
+// variables del motor
+volatile unsigned int pulsovuelta = 0;
+int direccion = 1;     // 1  derecha 0  izquierda
+double rampa = 0;      // velocidad objetivo
+double velocidad = 0;  //velocidad medida
+int rpmPot = 0;
 unsigned long antes = 0;
 
 int pantalla = PRINCIPAL;
-int seleccion = 0;          
+int seleccion = 0;
 const char* nombres[7] = {
   "Velocidad", "Aceleracion", "Arranque", "Parada",
   "Parametros PID", "Potenciometro", "Reset"
@@ -34,13 +34,13 @@ int valor;
 int paso;
 float k[3];
 int kActual;
-int pasoKIdx;                   
+int pasoKIdx;
 const float pasosK[4] = { 0.01, 0.1, 1, 10 };
 
 int filtro = 100;
 int filtroLibre = 20;
 int f1 = 100, f2 = 100, f3 = 100, f4 = 100, f5 = 100;
-int cuentaLibre = 20;   //espera para soltar teclado
+int cuentaLibre = 20;  //espera para soltar teclado
 
 int teclaRepe = 0;        // tecla que se mantiene pulsada
 int repe = 800;           // ms hasta repetir
@@ -62,7 +62,7 @@ int RepetirTecla(int valor) {
   }
   //si no coincide
   if (boton != teclaRepe) {
-    teclaRepe = 0;      
+    teclaRepe = 0;
     return 0;
   }
   if (clock_ms() - tRepe >= repe) {
@@ -176,7 +176,7 @@ void medirVelocidad() {
   pulsovuelta = 0;
   sei();
 
-  Input = (600.0 * pulsos) / (2*PPR);
+  Input = (600.0 * pulsos) / (2 * PPR);
   if (direccion == 1) {
     velocidad = Input;
   } else {
@@ -185,20 +185,20 @@ void medirVelocidad() {
 }
 
 void leerPotenciometro() {
-  int valor = leerAnalog(PIN_POT) - 512;    
-  //dejamos error para que se quede en el centro 
+  int valor = leerAnalog(PIN_POT) - 512;
+  //dejamos error para que se quede en el centro
   if (valor > -20 && valor < 20) {
     rpmPot = 0;
   } else if (valor > 0) {
-    rpmPot = (long)(valor - 20) * RPM_MAX / (511 - 20); // normalizo para poner entre 0 y max
+    rpmPot = (long)(valor - 20) * RPM_MAX / (511 - 20);  // normalizo para poner entre 0 y max
   } else {
-    rpmPot = -((long)(-valor - 20) * RPM_MAX / (512 - 20)); // normalizo para poner entre 0 y -max
+    rpmPot = -((long)(-valor - 20) * RPM_MAX / (512 - 20));  // normalizo para poner entre 0 y -max
   }
 }
 
 //actualizo la rampa segun el objetivo
 void actualizarRampa() {
-  double objetivo = 0;  
+  double objetivo = 0;
   if (motorEnMarcha) {
     if (usarPotenciometro) {
       objetivo = rpmPot;
@@ -213,7 +213,7 @@ void actualizarRampa() {
   }
 
   //incrementamos cada 100
-  double incremento = RPM_MAX * ac / 100.0;  
+  double incremento = RPM_MAX * ac / 100.0;
   if (rampa < objetivo) {
     rampa += incremento;
     if (rampa > objetivo) {
@@ -229,11 +229,11 @@ void actualizarRampa() {
 
 void ponerDireccion() {
   if (direccion == 1) {
-    sbi(IN1_PORT, IN1_BIT);   // IN1 = 1
-    cbi(IN2_PORT, IN2_BIT);   // IN2 = 0
+    sbi(IN1_PORT, IN1_BIT);  // IN1 = 1
+    cbi(IN2_PORT, IN2_BIT);  // IN2 = 0
   } else {
-    cbi(IN1_PORT, IN1_BIT);   // IN1 = 0
-    sbi(IN2_PORT, IN2_BIT);   // IN2 = 1
+    cbi(IN1_PORT, IN1_BIT);  // IN1 = 0
+    sbi(IN2_PORT, IN2_BIT);  // IN2 = 1
   }
 }
 
@@ -272,13 +272,13 @@ void motorActualizar() {
   controlarmotor();
 }
 
-// menus del lcd 
+// menus del lcd
 
 void dibujarPrincipal() {
   char s[21];
   char p[8], i[8], d[8];
 
-  // fila 0 objetivo 
+  // fila 0 objetivo
   if (usarPotenciometro) {
     sprintf(s, "Pot: %5d rpm Ac:%2d", rpmPot, aceleracion);
   } else {
@@ -349,7 +349,7 @@ void opcionVelocidad(int tecla) {
     valor -= paso;
   }
   if (tecla == DERECHA) {
-    paso = paso * 10;     
+    paso = paso * 10;
     if (paso > 100) {
       paso = 1;
     }
@@ -362,7 +362,7 @@ void opcionVelocidad(int tecla) {
 
   // sale sin guardar
   if (tecla == IZQUIERDA) {
-    volverMenu();  
+    volverMenu();
     return;
   }
   valor = constrain(valor, 0, RPM_MAX);
@@ -460,7 +460,7 @@ void opcionParametros(int tecla) {
     k[kActual] -= pasosK[pasoKIdx];
   }
   if (tecla == DERECHA) {
-    pasoKIdx = (pasoKIdx + 1) % 4;  
+    pasoKIdx = (pasoKIdx + 1) % 4;
   }
   if (tecla == OK) {
     if (kActual < 2) {
@@ -531,7 +531,7 @@ void opcionReset(int tecla) {
     objetivorpm = 0;
     aceleracion = 0;
     motorEnMarcha = false;
-    rampa = 0;  
+    rampa = 0;
     usarPotenciometro = false;
     Kp = 0;
     Ki = 0;
@@ -578,7 +578,7 @@ void uiTecla(int tecla) {
     }
     if (tecla == OK) {
       pantalla = OPCION;
-      opcion(0);  
+      opcion(0);
       return;
     }
     if (tecla == IZQUIERDA) {
@@ -605,46 +605,46 @@ void setup() {
   // LCD y teclado
   reset();
   //teclado
-  cbi(TECLADO_DDR, TECLADO_BIT);   
-  cbi(TECLADO_PORT, TECLADO_BIT);  
+  cbi(TECLADO_DDR, TECLADO_BIT);
+  cbi(TECLADO_PORT, TECLADO_BIT);
   //potenciometro
-  cbi(POT_DDR, POT_BIT);           
-  cbi(POT_PORT, POT_BIT);          
+  cbi(POT_DDR, POT_BIT);
+  cbi(POT_PORT, POT_BIT);
   //seleccionar adc
-  adc_init();                      
-  leerAnalog(PIN_TECLADO);         
+  adc_init();
+  leerAnalog(PIN_TECLADO);
   // primera lectura del potenciómetro: se descarta
-  leerAnalog(PIN_POT);             
+  leerAnalog(PIN_POT);
 
   // Motor
 
-// encoder b como entrada con pullup
-  cbi(ENC_B_DDR, ENC_B_BIT);    
-  sbi(ENC_B_PORT, ENC_B_BIT);   
-// encoder a como entrada con pullup
-  cbi(ENC_A_DDR, ENC_A_BIT);    
-  sbi(ENC_A_PORT, ENC_A_BIT);   
- // IN1 como salida
-  sbi(IN1_DDR, IN1_BIT);       
-// IN2 como salida
-  sbi(IN2_DDR, IN2_BIT);        
-// enable como salida
-  sbi(ENABLE_DDR, ENABLE_BIT);  
-  ponerDireccion();              // sentido inicial
-// Fast PWM, TOP = OCR1A = 511
-  pwm1_init(511, 64);                 
-// arranca parado
-  escribirAnalog(PIN_ENABLE, 0);      
-// interrupcion del encoder
-  sbi(EICRA, ISC10);   // salta en cada cambio de nivel
-  sbi(EIMSK, INT1);    // habilita INT1
+  // encoder b como entrada con pullup
+  cbi(ENC_B_DDR, ENC_B_BIT);
+  sbi(ENC_B_PORT, ENC_B_BIT);
+  // encoder a como entrada con pullup
+  cbi(ENC_A_DDR, ENC_A_BIT);
+  sbi(ENC_A_PORT, ENC_A_BIT);
+  // IN1 como salida
+  sbi(IN1_DDR, IN1_BIT);
+  // IN2 como salida
+  sbi(IN2_DDR, IN2_BIT);
+  // enable como salida
+  sbi(ENABLE_DDR, ENABLE_BIT);
+  ponerDireccion();  // sentido inicial
+                     // Fast PWM, TOP = OCR1A = 511
+  pwm1_init(511, 64);
+  // arranca parado
+  escribirAnalog(PIN_ENABLE, 0);
+  // interrupcion del encoder
+  sbi(EICRA, ISC10);  // salta en cada cambio de nivel
+  sbi(EIMSK, INT1);   // habilita INT1
 
   // PID
   Setpoint = 0;
   Input = 0;
   Output = 0;
   myPID.SetOutputLimits(0, 255);
-  myPID.SetSampleTime(90);   
+  myPID.SetSampleTime(90);
 
   clear();
   dibujarPrincipal();

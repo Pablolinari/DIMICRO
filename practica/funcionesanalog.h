@@ -91,7 +91,7 @@ void escribirAnalog(uint8_t pin, uint8_t valor) {
 
 void adc_init() {
   sbi(ADCSRA, ADEN); // Turn ADC on
-  sbi(ADCSRA, ADPS2); // Prescaler of /128
+  sbi(ADCSRA, ADPS2); // Prescaler  /128
   sbi(ADCSRA, ADPS1);
   sbi(ADCSRA, ADPS0);
 
@@ -104,7 +104,7 @@ uint16_t leerAnalog(uint8_t pin) {
     return 0;
   }
 
-  const uint8_t ADC_PIN = (pin == PIN_TECLADO) ? TECLADO_BIT : POT_BIT; // ADC7 = A0, ADC6 = A1, see Table 24-4
+  const uint8_t ADC_PIN = (pin == PIN_TECLADO) ? TECLADO_BIT : POT_BIT; // ADC7 = A0, ADC6 = A1
   ADMUX = (ADMUX & ~0b011111) | (ADC_PIN & 0b011111); // Set MUX4..MUX0 pins
   ADCSRB = (ADCSRB & ~0b100000) | (ADC_PIN & 0b100000); // Set MUX5 pin
 
