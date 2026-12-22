@@ -504,7 +504,7 @@ void opcionPotenciometro(int tecla) {
     }
   }
   if (tecla == ARRIBA || tecla == ABAJO) {
-    valor = 1 - valor;  // 0 <-> 1
+    valor = 1 - valor;  
   }
   if (tecla == OK) {
     usarPotenciometro = (valor == 1);
@@ -597,7 +597,7 @@ void uiTecla(int tecla) {
 void setup() {
   Serial.begin(57600);
 
-  // reloj propio (timer3)
+  // reloj (timer3)
   clock_init();
 
   // LCD y teclado
