@@ -88,7 +88,7 @@ void escribirAnalog(uint8_t pin, uint8_t valor) {
   }
 }
 
-
+//lo mismo que las diapositivas
 void adc_init() {
   sbi(ADCSRA, ADEN); // Turn ADC on
   sbi(ADCSRA, ADPS2); // Prescaler  /128
@@ -98,7 +98,7 @@ void adc_init() {
   cbi(ADMUX, REFS1); // Select VRef as Vcc
   sbi(ADMUX, REFS0);
 }
-
+// lo mismo que las diapositivas  leer analogico
 uint16_t leerAnalog(uint8_t pin) {
   if (pin != PIN_TECLADO && pin != PIN_POT) {
     return 0;
